@@ -1,0 +1,934 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Motion Studio</title>
+<link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Poppins:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --black:#000; --white:#fff; --paper:#f1f1f1; --mid:#8d8d8d; --soft:#c9c9c9; --dim:#5c5c5c;
+  --accent:#ff4d6a; --accent-soft:#ffd3da;
+  --display:"Poppins","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --inset-t:env(safe-area-inset-top,0px); --inset-b:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+/* The page paints its own black, white and gradient scenes, so both viewer themes use the same tokens. */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#f1f1f1;color-scheme:light}}
+:root[data-theme="dark"]{--paper:#f1f1f1}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--black)}
+*,*::before,*::after{box-sizing:inherit;margin:0;padding:0}
+body{background:var(--black);color:var(--black);font-family:var(--display);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--black)}
+button,a{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
+
+/* header */
+.top{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;justify-content:center;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0;pointer-events:none}
+.navpill{pointer-events:auto;display:flex;align-items:center;gap:clamp(10px,2vw,26px);max-width:calc(100vw - 32px);background:#000;color:#fff;border-radius:999px;padding:16px 24px;box-shadow:0 8px 24px rgba(0,0,0,.12);transition:background .3s,color .3s}
+.top.on-dark .navpill{background:#fff;color:#000;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;letter-spacing:-.02em;text-decoration:none;white-space:nowrap;flex:none}
+.logo svg{width:22px;height:22px}
+.navitems{display:flex;gap:clamp(10px,1.8vw,24px);overflow-x:auto;scrollbar-width:none}
+.navitems::-webkit-scrollbar{display:none}
+.navitems a{font-size:15px;font-weight:500;text-decoration:none;white-space:nowrap;opacity:.55;transition:opacity .2s}
+.navitems a:hover,.navitems a.on{opacity:1}
+.navitems a.on{font-weight:600}
+@media (max-width:760px){.logo span{display:none}.navpill{padding:16px 24px;gap:12px}.navitems a{font-size:14px}}
+
+
+/* scenes */
+.scene{position:relative;height:calc(var(--len,300) * 1vh)}
+.stage{position:sticky;top:env(safe-area-inset-top,0px);height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  height:calc(100svh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:hidden}
+.light .stage{background:var(--white);color:var(--black)}
+
+.dark .stage{background:var(--black);color:var(--white)}
+
+.layer{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:88px 20px 40px}
+
+h1,h2,h3{font-weight:800;letter-spacing:-.035em;line-height:1}
+h2{font-size:clamp(38px,6.4vw,92px)}
+.step{font-size:14px;font-weight:600;color:var(--accent);margin-bottom:14px;letter-spacing:0}
+.small{font-size:clamp(14px,1.2vw,16px);font-weight:500;line-height:1.5;max-width:46ch}
+.dark .small{color:#a9a9a9}
+
+code{font-family:var(--mono)}
+
+/* loader */
+#loader{position:fixed;inset:0;z-index:100;background:var(--black);overflow:hidden}
+#loader .count{position:absolute;left:clamp(20px,4vw,56px);bottom:calc(clamp(20px,5vh,56px) + env(safe-area-inset-bottom,0px));color:#fff;font-weight:800;font-size:clamp(28px,3vw,40px);letter-spacing:-.03em}
+
+/* blob wipes */
+.blob{position:absolute;left:0;width:100%;height:300%;top:0;will-change:transform}
+.blob svg{position:absolute;inset:0;width:100%;height:100%}
+.bubble{position:absolute;border-radius:50%}
+
+/* hero */
+.hero-title{font-size:clamp(64px,13vw,200px);line-height:.9}
+.hero-kicker{margin-top:22px;font-weight:500;font-size:clamp(14px,1.3vw,18px);color:var(--mid)}
+.device{position:absolute;left:50%;top:50%;width:min(880px,90vw);border:3px solid var(--black);border-radius:22px;background:#111;color:#eee;
+  box-shadow:0 0 0 10px var(--black);text-align:left;overflow:hidden}
+.device .bar{display:flex;gap:7px;align-items:center;padding:12px 16px;border-bottom:1px solid #2a2a2a;font:500 12px var(--mono);color:#8a8a8a}
+.device .bar i{width:10px;height:10px;border-radius:50%;background:#3a3a3a;display:block}
+.device .bar span{margin-left:10px}
+.device .body.vid{padding:0;min-height:0;aspect-ratio:16/9;background:#000}
+.device video{display:block;width:100%;height:100%;object-fit:cover;background:#000}
+.device .body{padding:clamp(18px,3vw,34px);min-height:min(46vh,380px);font:400 clamp(13px,1.5vw,17px)/1.65 var(--mono)}
+
+
+
+
+@keyframes blink{50%{opacity:0}}
+
+/* counts */
+.counts h2{font-size:clamp(40px,7.2vw,104px);line-height:1.02}
+.counts h2 span{color:var(--black)}
+.counts h2 span.on{color:var(--black)}
+#introTitle{transform-origin:50% 0;will-change:transform}
+.ov-panel{position:absolute;left:50%;top:47%;width:min(640px,88vw);text-align:center}
+.ov-panel h3{font-size:clamp(28px,3.6vw,48px);margin:6px 0 18px}
+.bubble-say{display:inline-block;background:var(--black);color:#fff;border-radius:22px 22px 22px 6px;padding:10px 18px;font-weight:600;font-size:clamp(15px,1.5vw,19px)}
+.lbl{display:block;font-size:13px;font-weight:600;color:var(--mid);margin:0 0 8px}
+.ov-panel .result{margin:18px auto 0;font-weight:500;font-size:clamp(15px,1.4vw,18px);line-height:1.45;max-width:40ch}
+#introPlay{position:absolute;width:22px;height:22px}
+.frame{position:absolute;background:#fff;border:2px solid #d6d6d6;border-radius:12px;padding:.5em .7em;font-weight:600;white-space:nowrap;transition:border-color .25s;will-change:transform}
+.frame span{position:absolute;left:.75em;bottom:.5em}
+.frame b{position:absolute;top:-10px;right:-8px;width:24px;height:24px;border-radius:50%;background:#d6d6d6;color:#fff;font-size:12px;display:grid;place-items:center;transition:background .25s}
+.frame svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.frame svg path{fill:none;stroke:var(--black);stroke-width:2px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.frame svg path.acc{stroke:var(--accent)}
+.frame.on{border-color:var(--accent)}
+.frame.on b{background:var(--accent)}
+.playhead{position:absolute;width:2px;background:var(--accent);border-radius:2px;z-index:2}
+
+/* step 1 */
+.s-head{position:absolute;top:clamp(80px,12vh,120px);left:0;right:0;text-align:center;padding:0 20px}
+.s-head h2{font-size:clamp(34px,5.4vw,78px)}
+.term{position:absolute;left:50%;top:56%;width:min(860px,92vw);background:#121212;border:1px solid #2c2c2c;border-radius:18px;text-align:left}
+.term-lbl{position:absolute;left:0;right:0;text-align:center;bottom:calc(100% + 14px);font-size:clamp(14px,1.3vw,17px);font-weight:600;color:#fff}
+.term-lbl::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:10px;vertical-align:2px}
+.term .bar{display:flex;gap:7px;padding:11px 16px;border-bottom:1px solid #262626;align-items:center}
+.copy{margin-left:auto;display:inline-flex;align-items:center;gap:6px;background:#1f1f1f;color:#ddd;border:1px solid #333;border-radius:8px;padding:4px 10px;font:600 12px var(--display);cursor:pointer;transition:background .2s,color .2s}
+.copy:hover{background:#2a2a2a;color:#fff}
+.copy.done{background:var(--accent);border-color:var(--accent);color:#fff}
+.copy svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5}
+.term .bar i{width:10px;height:10px;border-radius:50%;background:#333;display:block}
+.term pre{margin:0;padding:clamp(14px,2.4vw,26px);font:400 clamp(11px,1.15vw,14.5px)/1.62 var(--mono);white-space:pre-wrap;word-break:break-word;color:#f2f2f2;min-height:min(44vh,400px)}
+.term .c{color:#6f6f6f}
+.term .d{color:#6f6f6f}
+.caption{position:absolute;left:50%;bottom:clamp(20px,4vh,40px);transform:translateX(-50%);width:min(640px,90vw);text-align:center}
+
+
+
+
+
+
+
+/* why */
+.why{position:absolute;left:50%;top:50%;transform:translateX(-50%);width:min(1040px,92vw);display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,1.6vw,20px)}
+.why article{display:flex;gap:18px;align-items:flex-start;border:1px solid #2c2c2c;background:#0e0e0e;border-radius:18px;padding:clamp(16px,2vw,24px);text-align:left;will-change:transform}
+.why svg{flex:none;width:68px;height:54px;overflow:visible;margin-top:4px}
+.why svg path{fill:none;stroke:#fff;stroke-width:2px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.why svg path.acc{stroke:var(--accent)}
+.why-k{font:600 13px var(--mono);color:var(--accent);margin-bottom:6px}
+.why-k em{font:500 11px var(--display);font-style:normal;color:#aaa;border:1px solid #555;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+.why h3{font-size:clamp(20px,2vw,28px);margin-bottom:8px;letter-spacing:-.02em}
+.why article p:not(.why-k){font-size:clamp(13px,1.1vw,15px);line-height:1.5;color:#b4b4b4;font-weight:500}
+.why-u{display:inline-block;margin-top:10px;font:500 12px var(--mono);color:#888}
+@media (max-width:760px){.why{grid-template-columns:1fr;gap:8px}.why article{padding:11px 13px;gap:12px;border-radius:14px}.why svg{width:42px;height:34px}
+  .why h3{font-size:17px;margin-bottom:3px}.why article p:not(.why-k){font-size:12px;line-height:1.4}.why-k{font-size:11px;margin-bottom:2px}.why-u{display:none}}
+/* step 2 */
+.chat{position:absolute;left:50%;top:52%;width:min(520px,88vw);display:flex;flex-direction:column;gap:12px}
+.chat p{max-width:80%;padding:12px 18px;font-weight:500;font-size:clamp(15px,1.5vw,18px);line-height:1.4;text-align:left}
+.chat .them{align-self:flex-start;background:var(--paper);border-radius:22px 22px 22px 6px}
+.chat .me{align-self:flex-end;background:var(--black);color:#fff;border-radius:22px 22px 6px 22px;font-weight:700}
+.stack{position:absolute;left:50%;top:54%;width:0;height:0;perspective:1600px}
+.card{position:absolute;width:var(--cw);height:var(--ch);left:calc(var(--cw) / -2);top:calc(var(--ch) / -2);border-radius:20px;border:3px solid var(--black);
+  padding:20px 22px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;transform-style:preserve-3d;will-change:transform}
+.card h3{font-size:clamp(22px,2.4vw,32px)}
+.card p{font-size:14px;font-weight:500;line-height:1.45}
+.card.k1{background:var(--accent);color:#fff}
+.card.k2{background:var(--black);color:#fff}
+.card.k3{background:#fff}
+
+/* step 3 */
+.overlap{margin-top:-100vh;margin-top:-100svh;z-index:3}
+.overlap>.stage{box-shadow:0 -24px 48px rgba(0,0,0,.14)}
+.grad .stage{color:var(--black);background:#9b7bff}
+.gbg{position:absolute;inset:0}
+.gbg i{position:absolute;inset:0;display:block}
+.gbg i:nth-child(1){background:linear-gradient(125deg,#9b7bff 0%,#f05ae0 100%)}
+.gbg i:nth-child(2){background:linear-gradient(125deg,#f58ad2 0%,#ffbc8c 100%)}
+.gbg i:nth-child(3){background:linear-gradient(125deg,#4fb0ff 0%,#40e6a5 100%)}
+.gbg i:nth-child(4){background:linear-gradient(125deg,#ffd166 0%,#ff8f6b 100%)}
+.r3{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,5vw,88px);align-items:center;padding:clamp(80px,11vh,110px) clamp(20px,6vw,96px) clamp(24px,5vh,50px)}
+.r3 .file{height:min(64vh,560px);box-shadow:0 0 0 8px #000,0 30px 60px rgba(0,0,0,.25);border-color:#000}
+.r3-col{position:relative;height:100%;display:flex;flex-direction:column;justify-content:center;max-height:min(70vh,620px);align-self:center}
+.r3-win{position:relative;flex:1;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 6%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 6%,#000 82%,transparent)}
+.r3-list{position:absolute;left:0;right:0;top:0;padding-top:14px;will-change:transform}
+.r3-head .step{color:rgba(0,0,0,.6)}
+.r3-head{flex:none}
+.r3-head h2{font-size:clamp(40px,5.2vw,80px);margin-bottom:clamp(14px,3vh,28px)}
+.r3-item{margin-bottom:clamp(30px,6vh,60px);max-width:32ch}
+.r3-k{font-size:14px;font-weight:600;margin-bottom:8px;color:rgba(0,0,0,.65)}
+.r3-t{font-size:clamp(19px,1.9vw,26px);font-weight:600;line-height:1.3;letter-spacing:-.01em}
+.r3-big{max-width:min(520px,100%);background:#000;color:#fff;border-radius:24px;padding:clamp(20px,2.4vw,32px);box-shadow:0 24px 50px rgba(0,0,0,.22);transform-origin:left center}
+.r3-big .r3-k{display:inline-block;background:var(--accent);color:#fff;border-radius:99px;padding:4px 12px;font-size:13px;margin-bottom:14px}
+.r3-big .r3-t{font-size:clamp(30px,3.2vw,50px);font-weight:800;letter-spacing:-.035em;line-height:1.04;color:#fff}
+.r3-big .r3-t em{font-style:normal;position:relative;white-space:nowrap}
+.r3-big .r3-t em svg{position:absolute;left:-2%;bottom:-.18em;width:104%;height:.32em;overflow:visible}
+.r3-big .r3-t em path{fill:none;stroke:var(--accent);stroke-width:4px;stroke-linecap:round;vector-effect:non-scaling-stroke}
+@media (max-width:760px){.r3-big .r3-t{font-size:28px}}
+.r3-note{max-width:40ch;font-size:14px;font-weight:500;line-height:1.5;background:rgba(255,255,255,.55);padding:10px 14px;border-radius:12px}
+@media (max-width:760px){.r3{grid-template-columns:1fr;grid-template-rows:auto 1fr;align-items:start;gap:18px;padding-top:76px}
+  .r3 .file{height:30vh}.r3-col{max-height:none;align-self:stretch;justify-content:flex-start}.r3-head h2{font-size:34px}.r3-head h2{margin-bottom:18px}.r3-item{margin-bottom:22px}.r3-t{font-size:17px}}
+.file{background:#121212;border:1px solid #2c2c2c;border-radius:18px;overflow:hidden;height:100%;max-height:560px;display:flex;flex-direction:column}
+.file .bar{padding:11px 16px;border-bottom:1px solid #262626;font:600 12px var(--mono);color:#8a8a8a}
+.file .win{position:relative;flex:1;overflow:hidden}
+.file .doc{position:absolute;left:0;right:0;top:0;padding:18px 22px 60vh;font:400 clamp(11px,1.05vw,13.5px)/1.65 var(--mono);white-space:pre-wrap;color:#eee}
+.file .sec{transition:opacity .3s}
+.file .h{color:var(--accent);font-weight:600}
+
+/* step 4 */
+.t4-title{position:absolute;left:0;right:0;top:50%;text-align:center;z-index:3;font-size:clamp(48px,9vw,140px);padding:0 16px}
+.band{position:absolute;left:0;top:50%;width:100%;height:22vh;z-index:2}
+.band svg{width:100%;height:100%;display:block}
+.ticks{position:absolute;inset:0}
+.ticks i{position:absolute;top:-16px;width:3px;height:calc(100% + 32px);background:var(--black);border-radius:2px}
+.ticks i::before{content:"";position:absolute;top:-8px;left:-5px;width:13px;height:13px;border-radius:50%;background:var(--black)}
+.t4-panel{position:absolute;left:50%;bottom:clamp(24px,6vh,56px);width:min(860px,92vw);text-align:left;z-index:4}
+.t4-panel h3{font:600 clamp(20px,2vw,26px) var(--mono);letter-spacing:-.02em;margin-bottom:4px}
+.t4-panel .what{font-size:clamp(15px,1.4vw,18px);font-weight:500;margin-bottom:14px}
+.t4-panel ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 24px}
+.t4-panel li{font-size:14px;font-weight:500;line-height:1.4;padding-left:18px;position:relative}
+.t4-panel li::before{content:"";position:absolute;left:0;top:.45em;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.sheet{position:absolute;left:50%;top:47%;width:min(760px,90vw);display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(6px,1vw,12px);z-index:2}
+.sheet div{aspect-ratio:16/10;border:2px solid var(--black);border-radius:8px;background:#fff;position:relative;overflow:hidden}
+.sheet svg{position:absolute;inset:0;width:100%;height:100%}
+.sheet path{fill:none;stroke:var(--black);stroke-width:3}
+.sheet img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.sheet b{position:absolute;left:5px;bottom:5px;font-size:10px;font-weight:600;color:#000;background:#fff;border-radius:5px;padding:0 5px;line-height:16px}
+
+/* pipeline */
+.pipes{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:clamp(28px,6vh,60px);padding:clamp(170px,24vh,220px) clamp(16px,4vw,60px) 90px}
+.row-lbl{font-size:13px;font-weight:600;color:var(--accent);margin-bottom:12px;text-align:center}
+.row{display:flex;align-items:stretch;justify-content:center}
+.node{border:2px solid #fff;border-radius:16px;padding:16px 18px;min-width:0;flex:0 1 220px;text-align:left}
+.node strong{display:block;font:600 clamp(13px,1.3vw,17px) var(--mono);margin-bottom:6px;word-break:break-word}
+.node span{display:block;font-size:14px;color:#a9a9a9;line-height:1.4}
+.node.end{background:#fff;color:#000}.node.end span{color:#555}
+.arrow{flex:0 0 clamp(18px,3vw,44px);align-self:center;height:2px;background:#fff;transform-origin:left;position:relative}
+.arrow::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left:7px solid #fff;border-right:0}
+.node span.tread{display:inline;font-family:var(--mono);color:var(--accent)}
+
+/* film */
+#filmCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;background:#fff}
+
+
+
+/* custom scrollbar (the native one is hidden so there is only one) */
+html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
+.sbar{position:fixed;top:0;right:0;bottom:0;width:14px;z-index:60;cursor:pointer;touch-action:none;color:#000;transition:color .3s}
+.sbar.on-dark{color:#fff}
+.sbar i{position:absolute;top:4px;right:4px;width:5px;border-radius:5px;background:currentColor;opacity:.8;transition:opacity .2s,width .2s}
+.sbar:hover i,.sbar.drag i{opacity:1;width:7px}
+/* help */
+.dark .r3-head .step{color:var(--accent)}
+.dark .r3-k{color:#8f8f8f}
+.dark .r3 .file{box-shadow:0 0 0 1px #2c2c2c,0 30px 60px rgba(0,0,0,.5);border-color:#2c2c2c}
+.dark .r3-note{background:#151515;color:#b4b4b4;border:1px solid #2c2c2c}
+/* help window scenes: one small looping film per point */
+.hvw{aspect-ratio:16/9;flex:none;container-type:size;background:#fff}
+.hvs{position:absolute;inset:0;color:#000;font-family:var(--display);will-change:opacity,transform}
+.hvs h4{font-weight:800;letter-spacing:-.02em}
+/* 1 demo */
+.s1-row{position:absolute;left:8%;right:8%;top:12%;height:58%;display:flex;align-items:center;justify-content:space-between}
+.ph{width:20cqw;height:100%;border:.5cqw solid #000;border-radius:2.4cqw;padding:2.2cqw 1.6cqw;display:flex;flex-direction:column;gap:1.4cqw}
+.ph b{height:3cqw;background:#000;border-radius:1cqw}.ph i{height:1.6cqw;background:#ddd;border-radius:1cqw}.ph i:nth-child(3){width:70%}
+.ar{flex:1;height:.4cqw;margin:0 2cqw;background:#000;position:relative}.ar::after{content:"";position:absolute;right:-.4cqw;top:-1cqw;border:1.2cqw solid transparent;border-left:1.6cqw solid #000;border-right:0}
+.tap{position:absolute;top:30%;left:14%;width:3.6cqw;height:3.6cqw;border-radius:50%;background:var(--accent);box-shadow:0 0 0 1.4cqw rgba(255,77,106,.25);animation:tapmove 4s ease-in-out infinite}
+@keyframes tapmove{0%,12%{left:14%;top:30%}38%,50%{left:48%;top:44%}76%,88%{left:82%;top:34%}100%{left:14%;top:30%}}
+.prog{position:absolute;left:8%;right:8%;bottom:10%;display:flex;align-items:center;gap:2cqw}
+.pl{width:0;height:0;border:1.6cqw solid transparent;border-left:2.4cqw solid #000;border-right:0}
+.pt{flex:1;height:.8cqw;background:#e5e5e5;border-radius:1cqw;overflow:hidden}.pt i{display:block;height:100%;background:var(--accent);animation:grow 4s linear infinite}
+.prog em{font:600 2.4cqw var(--mono);font-style:normal}
+@keyframes grow{from{width:0}to{width:100%}}
+/* 2 tokens */
+.tok{position:absolute;left:6%;top:10%;width:52%}
+.tok p{display:flex;justify-content:space-between;font-size:2.6cqw;font-weight:600;margin-top:2.2cqw}.tok p:first-child{margin-top:0}
+.tok code{font:600 2.6cqw var(--mono)}.tok span{color:#777;font:500 2.2cqw var(--mono)}
+.tr{height:4cqw;border-bottom:.3cqw dashed #ccc;position:relative;margin-top:.6cqw}
+.tr i{position:absolute;left:0;bottom:.6cqw;width:3cqw;height:3cqw;border-radius:50%;background:#000}
+.tr .d1{animation:slide 1.2s cubic-bezier(.4,0,.2,1) infinite alternate}.tr .d2{animation:slide 2.4s cubic-bezier(.4,0,.2,1) infinite alternate}.tr .d3{background:var(--accent);animation:slide 2s cubic-bezier(.2,.8,.2,1) infinite alternate}
+@keyframes slide{from{left:0}to{left:calc(100% - 3cqw)}}
+.modal{position:absolute;right:6%;top:18%;width:30%;height:58%;border:.5cqw solid #000;border-radius:2cqw;padding:2.4cqw;display:flex;flex-direction:column;gap:1.6cqw;animation:pop 2.4s cubic-bezier(.2,.8,.2,1) infinite}
+.modal b{height:3cqw;width:70%;background:#000;border-radius:1cqw}.modal i{height:1.6cqw;background:#ddd;border-radius:1cqw}.modal u{margin-top:auto;align-self:flex-end;width:40%;height:4.4cqw;background:var(--accent);border-radius:1.2cqw}
+@keyframes pop{0%{transform:translateY(12%) scale(.92);opacity:0}25%,85%{transform:none;opacity:1}100%{transform:translateY(-6%);opacity:0}}
+/* 3 what's new */
+.app{position:absolute;inset:8% 10%;border:.5cqw solid #000;border-radius:2.4cqw;overflow:hidden}
+.hdr{height:16%;border-bottom:.4cqw solid #000;display:flex;align-items:center;justify-content:space-between;padding:0 3cqw}.hdr b{width:16cqw;height:2.6cqw;background:#000;border-radius:1cqw}
+.wn-btn{font-size:2.4cqw;font-weight:600;border:.4cqw solid #000;border-radius:99px;padding:.6cqw 2cqw}
+.wn-card{position:absolute;left:6%;top:26%;width:52%;border-radius:2cqw;background:#f3f3f3;padding:3cqw;display:flex;flex-direction:column;gap:1.4cqw;animation:rise 3.2s cubic-bezier(.2,.8,.2,1) infinite}
+.wn-card h4{font-size:4cqw}.wn-card i{height:1.6cqw;background:#d9d9d9;border-radius:1cqw}.wn-card i:last-child{width:60%}
+.new{align-self:flex-start;font-size:2.2cqw;font-weight:700;color:#fff;background:var(--accent);border-radius:99px;padding:.4cqw 1.6cqw}
+@keyframes rise{0%{transform:translateY(20%);opacity:0}20%,90%{transform:none;opacity:1}100%{opacity:0}}
+.wn-tip{position:absolute;right:4%;top:24%;font-size:2.4cqw;font-weight:600;background:#000;color:#fff;border-radius:1.6cqw;padding:1.4cqw 2.2cqw;animation:bob 1.6s ease-in-out infinite}
+.wn-tip::before{content:"";position:absolute;right:5cqw;top:-1.4cqw;border:1.4cqw solid transparent;border-bottom-color:#000;border-top:0}
+@keyframes bob{50%{transform:translateY(-1.4cqw)}}
+/* 4 variants */
+.s4{display:flex;align-items:center;justify-content:center;gap:3cqw}
+.v{position:relative;border:.5cqw solid #000;border-radius:2cqw;display:flex;flex-direction:column;justify-content:center;gap:1.4cqw;padding:2.4cqw;animation:pick 4s infinite}
+.v b{font-size:3.4cqw;font-weight:800}.v i{height:1.4cqw;width:80%;background:currentColor;opacity:.25;border-radius:1cqw}
+.vl{width:24cqw;height:30cqw}.vd{width:24cqw;height:30cqw;background:#000;color:#fff}.vv{width:13cqw;height:34cqw}.vu{width:24cqw;height:30cqw}
+.vd{animation-delay:1s}.vv{animation-delay:2s}.vu{animation-delay:3s}
+@keyframes pick{0%,20%{border-color:var(--accent);transform:translateY(-1.4cqw)}26%,100%{border-color:#000;transform:none}}
+/* 5 research readout */
+.s5 h4{position:absolute;left:7%;top:10%;font-size:5cqw}
+.chips{position:absolute;left:7%;top:28%;display:flex;gap:1.6cqw}
+.chips span{font-size:2.4cqw;font-weight:600;border:.4cqw solid #000;border-radius:99px;padding:.6cqw 2cqw;animation:chip 4s infinite}
+.chips span:nth-child(2){animation-delay:1s}.chips span:nth-child(3){animation-delay:2s}.chips span:nth-child(4){animation-delay:3s}
+@keyframes chip{0%,22%{background:#000;color:#fff}25%,100%{background:#fff;color:#000}}
+.bars{position:absolute;left:7%;right:7%;bottom:10%;height:40%;display:flex;align-items:flex-end;gap:3cqw;border-bottom:.4cqw solid #000}
+.bars i{flex:1;height:var(--h);background:#000;border-radius:1cqw 1cqw 0 0;transform-origin:bottom;animation:bar 4s cubic-bezier(.2,.8,.2,1) infinite}
+.bars i.hi{background:var(--accent)}
+@keyframes bar{0%{transform:scaleY(0)}30%,90%{transform:scaleY(1)}100%{transform:scaleY(1)}}
+/* 6 journey */
+.jl{position:absolute;left:8%;right:8%;top:50%;height:.5cqw;background:#000}
+.jn{position:absolute;left:var(--x);top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center}
+.jn i{width:4cqw;height:4cqw;border-radius:50%;background:#fff;border:.6cqw solid #000}
+.jn span{position:absolute;top:6cqw;font-size:2.6cqw;font-weight:600;white-space:nowrap}
+.jn.hot i{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 0 rgba(255,77,106,.6);animation:pulse 1.6s infinite}
+.jn em{position:absolute;bottom:6cqw;font-style:normal;font-size:2.4cqw;font-weight:600;white-space:nowrap;background:#000;color:#fff;border-radius:1.4cqw;padding:1cqw 1.8cqw}
+@keyframes pulse{70%{box-shadow:0 0 0 3cqw rgba(255,77,106,0)}100%{box-shadow:0 0 0 0 rgba(255,77,106,0)}}
+/* 7 your idea */
+.s7 svg{position:absolute;inset:0;width:100%;height:100%}
+.s7 path{fill:none;stroke:#000;stroke-width:2.4px;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.s7 path.acc{stroke:var(--accent)}
+.s7 .ball{animation:ballb 1.2s cubic-bezier(.5,0,.5,1) infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes ballb{0%{transform:translateY(-120%) scale(.96,1.04)}88%{transform:translateY(0) scale(1,1)}100%{transform:translateY(0) scale(1.2,.8)}}
+.s7 p{position:absolute;left:0;right:0;bottom:8%;text-align:center;font:600 3cqw var(--mono);color:#777}
+@media (prefers-reduced-motion:reduce){.hvs *{animation:none!important}}
+.r3 .file.vidwin{height:auto;max-height:none}
+.vidwin .win{aspect-ratio:16/9;flex:none}
+@media (max-width:760px){.r3 .file.vidwin{height:auto}}
+/* stats */
+
+
+
+
+
+/* fixes */
+
+
+
+
+
+
+/* tree */
+
+
+
+
+
+
+
+
+
+/* next */
+
+
+
+
+
+
+
+
+
+
+
+/* final */
+.final{position:relative;min-height:100vh;min-height:100svh;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:100px 20px 60px;overflow:hidden}
+.final h2{font-size:clamp(60px,11vw,170px);line-height:.92}
+.final .sub{margin-top:20px;font-weight:500;font-size:clamp(15px,1.5vw,19px);color:var(--dim)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:28px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:2px solid #000;background:#fff;border-radius:12px;padding:10px 16px;font-weight:600;font-size:14px;cursor:pointer;text-decoration:none}
+.btn.dark{background:#000;color:#fff}
+.tip{margin-top:46px;max-width:58ch;font-size:13.5px;line-height:1.55;color:var(--mid);font-weight:500}
+#specks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.final>*:not(canvas){position:relative}
+.final-in{position:absolute;inset:0;min-height:0;clip-path:circle(0% at 50% 52%);will-change:clip-path}
+#finalTitle,#finalSub,#finalBtns,#finalTip{will-change:transform,opacity;opacity:0}
+#finalTitle{transform:scale(.3) rotate(-6deg);transition:transform .75s cubic-bezier(.2,1.5,.35,1),opacity .25s}
+#finalSub,#finalBtns,#finalTip{transform:translateY(24px);transition:transform .6s cubic-bezier(.2,.8,.2,1) .08s,opacity .5s .08s}
+.final-in.on #finalTitle,.final-in.on #finalSub,.final-in.on #finalBtns,.final-in.on #finalTip{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){#finalTitle,#finalSub,#finalBtns,#finalTip{transition:opacity .3s;transform:none}}
+
+@media (max-width:760px){
+  
+  
+  
+  .file{height:42vh}
+  
+  
+  
+  .row{flex-direction:column;align-items:stretch;gap:0}
+  .node{flex:0 0 auto;padding:9px 12px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+  .node strong{margin:0}.node span{text-align:right;font-size:12px}
+  .arrow{flex:0 0 12px;width:2px;height:12px;align-self:center;transform-origin:top}
+  .arrow::after{display:none}
+  .pipes{padding-top:160px;gap:20px}
+  .t4-panel ul{grid-template-columns:1fr;gap:5px}
+  .t4-panel li{font-size:13px}
+  .sheet{grid-template-columns:repeat(5,1fr);top:40%}
+  
+  .frame{border-radius:9px}
+  .frame b{width:20px;height:20px;font-size:11px}
+  
+  
+  
+  
+}
+</style>
+</head>
+<body>
+
+<div id="loader" aria-hidden="true"><div class="count">0</div></div>
+
+<header class="top" id="top">
+  <nav class="navpill" aria-label="Sections">
+    <a class="logo" href="#start" data-nav="start" aria-label="Motion Studio, back to start">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path id="logoPath" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+      <span>Motion Studio</span>
+    </a>
+    <div class="navitems">
+      <a href="#setup" data-nav="setup">Setup</a>
+      <a href="#skills" data-nav="skills">Skills</a>
+      <a href="#rules" data-nav="rules">Rules</a>
+      <a href="#tools" data-nav="tools">Tools</a>
+      <a href="#pipeline" data-nav="pipeline">Pipeline</a>
+      <a href="#help" data-nav="help">For you</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+<!-- HERO + INTRO: one pinned scene, so the headline exists only once -->
+<section class="scene light counts" id="start" data-scene="intro" style="--len:840">
+  <div class="stage">
+    <div class="layer" id="heroText">
+      <h1 class="hero-title">Motion<br>Studio</h1>
+      <p class="hero-kicker" style="max-width:44ch;line-height:1.5">How we set up a studio where Claude turns code into videos, on the beat and self-checked.<br><span style="display:inline-block;margin-top:10px"><b style="color:#000">4</b> prompts&nbsp;&nbsp;<b style="color:#000">22</b> skills&nbsp;&nbsp;<b style="color:#000">1</b> rules file&nbsp;&nbsp;<b style="color:#000">2</b> tools</span></p>
+    </div>
+    <div id="introWrap" style="position:absolute;inset:0">
+      <div class="layer" style="justify-content:flex-start;padding-top:clamp(110px,17vh,160px)">
+        <h2 id="introTitle"><span>4 prompts.</span> <span>22 skills.</span><br><span>1 rules file.</span> <span>2 tools.</span></h2>
+      </div>
+      <div id="ovPanels"></div>
+      <svg class="play" id="introPlay" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round"/></svg>
+      <div id="introCards"></div>
+      <div class="playhead" id="playhead"></div>
+    </div>
+    <div class="device" id="heroDevice">
+      <div class="bar"><i></i><i></i><i></i><span>~/motion</span></div>
+      <div class="body vid"><video id="heroVideo" src="assets/videos/motion-studio.mp4" muted loop playsinline autoplay preload="auto" aria-label="Motion Studio film"></video></div>
+    </div>
+  </div>
+</section>
+
+<section class="scene" data-scene="wipe" data-from="#fff" data-to="dark" style="--len:150"><div class="stage"></div></section>
+
+<!-- STEP 1 -->
+<section class="scene dark" data-scene="step1" id="setup" style="--len:240">
+  <div class="stage">
+    <div class="s-head"><p class="step">Step 1 of 4</p><h2>Set up the machine</h2></div>
+    <div class="term" id="term"><p class="term-lbl">Give this prompt to Claude</p><div class="bar"><i></i><i></i><i></i><button class="copy" id="termCopy" type="button" aria-label="Copy the prompt"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg><span>Copy prompt</span></button></div><pre id="termPre"></pre></div>
+    <p class="caption small" id="cap1"><b style="color:#fff;font-weight:600">What happens:</b> Claude installs Python, the libraries and Chromium, then asks whether to install the third-party add-ons.</p>
+  </div>
+</section>
+
+<!-- WHY: what each installed piece is for -->
+<section class="scene dark" data-scene="why" style="--len:300">
+  <div class="stage">
+    <div class="s-head"><p class="step">Why these four</p><h2 style="font-size:clamp(32px,4.6vw,66px)">What each piece does</h2>
+      <p class="small" style="margin:14px auto 0;max-width:52ch">Two jobs need doing: one side listens to the music, the other films the page. Everything Claude installed serves one of them.</p></div>
+    <div class="why" id="why">
+      <article><svg viewBox="-50 -40 100 80" aria-hidden="true" data-icon="term"></svg><div><p class="why-k">Python 3.15 in .venv</p><h3>Runs the music analysis</h3>
+        <p>beats.py is a Python script. The Mac only had the old system Python 3.9, so a new one went into its own environment and the system one stayed untouched.</p><span class="why-u">used by beats.py</span></div></article>
+      <article><svg viewBox="-50 -40 100 80" aria-hidden="true" data-icon="wave"></svg><div><p class="why-k">numpy, librosa, soundfile</p><h3>Hears the beat</h3>
+        <p>soundfile reads the track, librosa finds beats, downbeats and hits, numpy does the math. The result is beats.json, so motion lands on the music.</p><span class="why-u">used by beats.py</span></div></article>
+      <article><svg viewBox="-50 -40 100 80" aria-hidden="true" data-icon="browser"></svg><div><p class="why-k">Playwright + Chromium</p><h3>Films the page</h3>
+        <p>Every film is a web page. A browser with no window opens it, calls window.seek(t) for each frame and captures it, so every frame is exact.</p><span class="why-u">used by render.mjs</span></div></article>
+      <article><svg viewBox="-50 -40 100 80" aria-hidden="true" data-icon="film"></svg><div><p class="why-k">Node 24 and ffmpeg <em>already installed</em></p><h3>Builds the MP4</h3>
+        <p>Node runs render.mjs. ffmpeg joins the captured frames and the music into an H.264 video and brings the sound to −14 LUFS.</p><span class="why-u">used by render.mjs</span></div></article>
+    </div>
+  </div>
+</section>
+
+<section class="scene" data-scene="wipe" data-from="#000" data-to="light" style="--len:150"><div class="stage"></div></section>
+
+<!-- STEP 2 -->
+<section class="scene light" data-scene="step2" id="skills" style="--len:540">
+  <div class="stage">
+    <div class="s-head"><p class="step">Step 2 of 4</p><h2>Added ready-made skills</h2></div>
+    <div class="chat" id="chat">
+      <div class="term-lbl" style="color:#000;line-height:1.4;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:88vw">Claude asks which add-ons to install. Your prompt is the answer:</div>
+      <p class="them">These are third-party add-ons. Which ones should I install?</p>
+      <p class="me">All three</p>
+    </div>
+    <div class="stack" id="stack">
+      <div class="card k3"><h3>claude-animation</h3><p>Hand-drawn 2D animation with synthesized sound</p></div>
+      <div class="card k2"><h3>HyperFrames</h3><p>HTML to video: templates, transitions, titles, charts, slideshows</p></div>
+      <div class="card k1"><h3>Remotion</h3><p>Videos as React components: create, render, captions, maps</p></div>
+    </div>
+    <p class="caption small" id="cap2"><b>22 skills</b> in <code>~/motion/.agents/skills</code>, plus the plugin for all projects. The plugin’s code was checked: no network calls, no automatic hooks, only ffmpeg.<span style="display:block;margin:14px auto 0;max-width:46ch;padding:10px 14px;background:var(--paper);border-left:3px solid var(--accent);border-radius:8px;text-align:left;font-size:13.5px;color:var(--dim)"><b style="color:#000">Note:</b> these are third-party add-ons, so Claude asked for permission first.</span></p>
+  </div>
+</section>
+
+<!-- STEP 3: slides up over step 2; the gradient changes with each rule -->
+<section class="scene dark overlap" data-scene="step3" id="rules" style="--len:380">
+  <div class="stage">
+    <div class="r3">
+      <div class="file">
+        <div class="bar" style="display:flex;align-items:center">CLAUDE.md<button class="copy" id="docCopy" type="button" aria-label="Copy the rules prompt"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg><span>Copy prompt</span></button></div>
+        <div class="win"><div class="doc" id="doc"></div></div>
+      </div>
+      <div class="r3-col">
+        <div class="r3-head"><p class="step">Step 3 of 4</p><h2>The studio rules</h2></div>
+        <div class="r3-win"><div class="r3-list" id="r3List">
+          <div class="r3-item"><p class="r3-k">Render contract</p><p class="r3-t">Every film is a pure function of time. The same moment always paints the same frame.</p></div>
+          <div class="r3-item"><p class="r3-k">Look</p><p class="r3-t">Banned defaults, one display face, one UI face, one accent. Something new on screen every 2 to 4 seconds.</p></div>
+          <div class="r3-item"><p class="r3-k">Sound</p><p class="r3-t">Score and effects synthesized in code, hits placed on the measured beat grid, loudness at −14 LUFS.</p></div>
+          <div class="r3-item"><p class="r3-k">Review loop</p><p class="r3-t">Claude looks at its own contact sheet, scores it and fixes the worst problems before you see anything.</p></div>
+          <p class="r3-note" id="r3Note">Every new Claude session in this folder reads CLAUDE.md automatically, so briefs don’t repeat the rules.</p>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STEP 4 -->
+<section class="scene light overlap" data-scene="step4" id="tools" style="--len:640">
+  <div class="stage">
+    <h2 class="t4-title" id="t4Title"><span style="font-size:.15em;display:table;margin:0 auto .5em;background:#fff;color:var(--accent);letter-spacing:0;font-weight:600;padding:.2em .7em;border-radius:99px" id="t4Step">Step 4 of 4</span>Built two tools</h2>
+    <div class="chat" id="chat4" style="top:66%;z-index:5">
+      <div class="term-lbl" style="color:#000;line-height:1.4;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:88vw">Claude offers to build the tools the rules rely on. Your prompt is the answer:</div>
+      <p class="them">The rules mention render.mjs and beats.py, but they don’t exist yet. Should I build them?</p>
+      <p class="me">Yes, build them</p>
+    </div>
+    <div class="band" id="band"><svg id="wave" viewBox="0 0 1000 200" preserveAspectRatio="none"></svg><div class="ticks" id="ticks"></div></div>
+    <div class="sheet" id="sheet"></div>
+    <div class="t4-panel" id="pBeats">
+      <h3>beats.py</h3><p class="what">Listens to music and finds the beats.</p>
+      <ul><li>Beats, downbeats and hits go to beats.json</li><li>Error of at most 3.5 ms</li><li>Synthesized music gets an exact grid from its tempo</li></ul>
+    </div>
+    <div class="t4-panel" id="pRender">
+      <h3>render.mjs</h3><p class="what">Turns an animation into a video.</p>
+      <ul><li>MP4: H.264, CRF 16</li><li>Contact sheet: one frame per beat</li><li>Checks that frames don’t depend on render order</li><li>Blocks Math.random, warns about timers</li><li>Brings audio to −14 LUFS without clipping</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="scene" data-scene="wipe" data-from="#fff" data-to="dark" style="--len:150"><div class="stage"></div></section>
+
+<!-- HOW IT WORKS -->
+<section class="scene dark" data-scene="pipe" id="pipeline" style="--len:520">
+  <div class="stage">
+    <div class="s-head"><h2>From HTML to a finished MP4</h2></div>
+    <div class="pipes">
+      <div class="prow" id="row1">
+        <p class="row-lbl">Video</p>
+        <div class="row">
+          <div class="node"><strong>index.html</strong><span>window.seek(<span class="tread" id="tread">0.00</span>)</span></div><div class="arrow"></div>
+          <div class="node"><strong>Chromium</strong><span>captures each frame</span></div><div class="arrow"></div>
+          <div class="node"><strong>ffmpeg</strong><span>H.264 + audio at −14 LUFS</span></div><div class="arrow"></div>
+          <div class="node end"><strong>out/film.mp4</strong><span>the result</span></div>
+        </div>
+      </div>
+      <div class="prow" id="row2">
+        <p class="row-lbl">Rhythm and review</p>
+        <div class="row">
+          <div class="node"><strong>score.wav</strong><span>the music</span></div><div class="arrow"></div>
+          <div class="node"><strong>beats.py</strong><span>finds beats</span></div><div class="arrow"></div>
+          <div class="node"><strong>beats.json</strong><span>beats, downbeats, hits</span></div><div class="arrow"></div>
+          <div class="node"><strong>contact sheet</strong><span>one frame per beat</span></div><div class="arrow"></div>
+          <div class="node end"><strong>score</strong><span>8+ on every axis</span></div>
+        </div>
+      </div>
+    </div>
+    <p class="caption small" id="capPipe">A film is a web page that can paint any moment from its time alone, so every frame is exact and repeatable.</p>
+  </div>
+</section>
+
+<!-- HOW IT CAN HELP YOU: slides up over the pipeline; same style as the studio rules -->
+<section class="scene grad overlap" data-scene="help" id="help" style="--len:620">
+  <div class="stage">
+    <div class="gbg"><i id="hgbg"></i></div>
+    <div class="r3">
+      <div class="file vidwin">
+        <div class="bar" id="hvName">demo.mp4</div>
+        <div class="win hvw" id="hvScenes">
+          <div class="hvs s1"><div class="s1-row"><div class="ph"><b></b><i></i><i></i><i></i></div><span class="ar"></span><div class="ph"><b></b><i></i><i></i></div><span class="ar"></span><div class="ph"><b></b><i></i><i></i><i></i><i></i></div></div><div class="tap"></div><div class="prog"><span class="pl"></span><div class="pt"><i></i></div><em>0:30</em></div></div>
+          <div class="hvs s2"><div class="tok"><p><code>motion.fast</code><span>120 ms</span></p><div class="tr"><i class="d1"></i></div><p><code>motion.base</code><span>240 ms</span></p><div class="tr"><i class="d2"></i></div><p><code>ease.out</code><span>cubic-bezier(.2,.8,.2,1)</span></p><div class="tr"><i class="d3"></i></div></div><div class="modal"><b></b><i></i><i></i><u></u></div></div>
+          <div class="hvs s3"><div class="app"><div class="hdr"><b></b><span class="wn-btn">Help</span></div><div class="wn-card"><span class="new">New</span><h4>What’s new</h4><i></i><i></i><i></i></div><div class="wn-tip">Try the new filters</div></div></div>
+          <div class="hvs s4"><div class="v vl"><b>Hello</b><i></i></div><div class="v vd"><b>Hello</b><i></i></div><div class="v vv"><b>Hi</b><i></i></div><div class="v vu"><b>Привіт</b><i></i></div></div>
+          <div class="hvs s5"><h4>Study readout</h4><div class="chips"><span>Goals</span><span>Method</span><span>Findings</span><span>Next steps</span></div><div class="bars"><i style="--h:40%"></i><i style="--h:72%"></i><i style="--h:55%"></i><i style="--h:90%" class="hi"></i><i style="--h:64%"></i></div></div>
+          <div class="hvs s6"><div class="jl"></div><div class="jn" style="--x:8%"><i></i><span>Log in</span></div><div class="jn" style="--x:29%"><i></i><span>Search</span></div><div class="jn hot" style="--x:50%"><i></i><span>Assess</span><em>Most people get stuck here</em></div><div class="jn" style="--x:71%"><i></i><span>Review</span></div><div class="jn" style="--x:92%"><i></i><span>Submit</span></div></div>
+          <div class="hvs s7"><svg viewBox="0 0 320 180" aria-hidden="true" id="s7svg"></svg><p>your idea here</p></div>
+        </div>
+      </div>
+      <div class="r3-col">
+        <div class="r3-head"><p class="step">For your team</p><h2>How it can help you</h2></div>
+        <div class="r3-win"><div class="r3-list" id="helpList">
+          <div class="r3-item"><p class="r3-k">Demos for stakeholders</p><p class="r3-t">Show a flow in motion in 15–30 seconds instead of a stack of static screens.</p></div>
+          <div class="r3-item"><p class="r3-k">Motion in the design system</p><p class="r3-t">Clips for motion tokens re-render in minutes when a token changes.</p></div>
+          <div class="r3-item"><p class="r3-k">Release notes and onboarding</p><p class="r3-t">“What’s new” clips and in-product hints, on-brand by default through CLAUDE.md.</p></div>
+          <div class="r3-item"><p class="r3-k">Variants from one scene</p><p class="r3-t">Light and dark, other languages, vertical and horizontal, without redrawing.</p></div>
+          <div class="r3-item"><p class="r3-k">Research presentations</p><p class="r3-t">Turn a finished study into a short film: goals, method, key findings and next steps, ready to share.</p></div>
+          <div class="r3-item"><p class="r3-k">Insight readouts</p><p class="r3-t">Animated journey maps that show where people get stuck, instead of 40 slides.</p></div>
+          <div class="r3-item r3-big"><p class="r3-k">Your imagination is the only limit</p><p class="r3-t">If it moves, you can render it. <em>Go experiment.<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M1 6 C 20 2, 40 9, 60 5 S 90 3, 99 6"/></svg></em></p></div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FILM: a hand-drawn short; scrolling scrubs through its frames -->
+<!-- the film ends in an explosion and the closing screen bursts out of it -->
+<section class="scene light overlap" data-scene="film" style="--len:520">
+  <div class="stage">
+    <canvas id="filmCanvas" role="img" aria-label="Hand-drawn animated short made in the studio: a dog runs in, a hero with a giant brush and the dog on his shoulder unleashes an explosion"></canvas>
+    <div class="final final-in" id="final">
+  <canvas id="specks" aria-hidden="true"></canvas>
+  <h2 id="finalTitle">Let’s<br>render</h2>
+  <p class="sub" id="finalSub">Thanks for watching.</p>
+  <div class="btns" id="finalBtns">
+    <a class="btn dark" href="#start" data-nav="start">Back to start</a>
+  </div>
+  <p class="tip" id="finalTip">Motion Studio. Made with Claude Code, 2026.</p>
+</div>
+  </div>
+</section>
+
+
+</main>
+
+<script>
+(() => {
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const seg=(p,a,b)=>clamp((p-a)/(b-a));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const eo=t=>1-Math.pow(1-t,3);
+const eio=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function catmull(pts,close){let d=`M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
+  d+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`}return d+(close?'Z':'')}
+function handCircle(cx,cy,rx,ry,seed,over=1.06){const r=mulberry32(seed);const n=10,a0=r()*6.28,pts=[];for(let i=0;i<=n;i++){const a=a0+i/n*Math.PI*2*over,j=1+(r()-.5)*.09;pts.push([cx+Math.cos(a)*rx*j,cy+Math.sin(a)*ry*j])}return catmull(pts)}
+$('#logoPath').setAttribute('d',handCircle(20,20,14,14,7));
+
+/* ---------- blobs ---------- */
+const PAL={dark:['#d4d4d4','#7e7e7e','#000'],light:['#4a4a4a','#bdbdbd','#fff']};
+function makeBlobs(host,to,seed){
+  const r=mulberry32(seed);const cols=PAL[to];const layers=[];
+  cols.forEach((c,li)=>{
+    const d=document.createElement('div');d.className='blob';
+    const pts=[[-40,3000]];const n=7;for(let i=0;i<=n;i++){pts.push([-40+i*(1080/n),120+r()*330])}pts.push([1040,3000]);
+    d.innerHTML=`<svg viewBox="0 0 1000 3000" preserveAspectRatio="none"><path fill="${c}" d="${catmull(pts.slice(1,-1))} L1040 3000 L-40 3000 Z"/></svg>`;
+    const lighter=li<2?(to==='dark'?'#efefef':'#e9e9e9'):null;
+    if(lighter){for(let b=0;b<3;b++){const s=6+r()*9;const e=document.createElement('i');e.className='bubble';
+      Object.assign(e.style,{width:s+'vmin',height:s+'vmin',left:(8+r()*80)+'%',top:(9+r()*4)+'%',background:lighter,opacity:.85});d.appendChild(e)}}
+    host.appendChild(d);layers.push(d)});
+  return layers;
+}
+function setBlobs(layers,p,h){layers.forEach((l,i)=>{const t=eio(seg(p,i*.13,.68+i*.16));l.style.transform=`translate3d(0,${lerp(h*1.02,-h*.5,t)}px,0)`})}
+
+/* ---------- loader ---------- */
+const loader=$('#loader');
+if(reduce){loader.remove()}else{
+  const lb=makeBlobs(loader,'light',3),cnt=$('.count',loader);setBlobs(lb,0,innerHeight);
+  const t0=performance.now();document.documentElement.style.overflow='hidden';
+  (function tick(now){const t=now-t0;cnt.textContent=Math.round(100*eo(clamp(t/1100)));
+    const h=innerHeight;setBlobs(lb,clamp((t-1250)/1000),h);
+    if(t<2300)requestAnimationFrame(tick);else{loader.remove();document.documentElement.style.overflow=''}})(t0);
+}
+
+/* ---------- scene setup ---------- */
+const S={};
+// hero
+const heroText=$('#heroText'),introWrap=$('#introWrap'),dev=$('#heroDevice');
+const heroPart=(p,st)=>{const h=st.clientHeight;
+  // the terminal rises over the title, holds while it types, then leaves through the top;
+  // above its bottom edge the old screen shows, below it the next headline is revealed
+  const a=eo(seg(p,.02,.4)),out=eio(seg(p,.62,1)),sc=lerp(.82,1,a),dh=dev.offsetHeight;
+  const y=lerp(h*.62,0,a)-out*(h/2+dh/2+30);
+  dev.style.transform=`translate(-50%,-50%) translateY(${y}px) scale(${sc})`;
+  const cut=clamp(h/2+y+dh*sc/2+12,0,h);
+  heroText.style.clipPath=`inset(0 0 ${h-cut}px 0)`;introWrap.style.clipPath=cut>=h?'inset(100% 0 0 0)':cut<=0?'none':`inset(${cut}px 0 0 0)`;
+};
+// the terminal types itself once it is fully in view, independent of scrolling
+// hero film: plays muted on its own; native controls show while hovered or focused (tap toggles on touch)
+const hv=$('#heroVideo');
+hv.muted=true;hv.play().catch(()=>{});
+dev.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')hv.controls=true});
+dev.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')hv.controls=false});
+dev.addEventListener('pointerup',e=>{if(e.pointerType==='touch'&&!hv.controls){hv.controls=true;clearTimeout(hv._t);hv._t=setTimeout(()=>hv.controls=false,4000)}});
+hv.addEventListener('focus',()=>hv.controls=true);hv.addEventListener('blur',()=>{if(!dev.matches(':hover'))hv.controls=false});
+hv.tabIndex=0;
+
+// intro: the counts and the four steps in one scene
+const words=$$('#introTitle span'),introTitle=$('#introTitle');const NS='http://www.w3.org/2000/svg';
+// hand-drawn polyline: subdivide, jitter, smooth
+function hand(pts,seed,closed,amt=1.4,step=10){const r=mulberry32(seed);const P=closed?[...pts,pts[0]]:pts;const out=[];
+  for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];const n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/step));
+    for(let k=0;k<n;k++){const t=k/n;out.push([lerp(a[0],b[0],t)+(r()-.5)*amt,lerp(a[1],b[1],t)+(r()-.5)*amt])}}
+  const l=P[P.length-1];out.push([l[0]+(r()-.5)*amt,l[1]+(r()-.5)*amt]);return catmull(out)}
+const ICON={
+  prompt:(s,sd)=>{const w=s*1.3,h=s*.95,L=-w/2,T=-h/2;return [[hand([[L,T],[-L,T],[-L,-T],[L+w*.38,-T],[L+w*.16,-T+h*.32],[L+w*.2,-T],[L,-T]],sd,true)],
+    [hand([[-w*.26,-h*.17],[-w*.08,0],[-w*.26,h*.17]],sd+1,false,1,6),'acc'],[hand([[0,h*.17],[w*.26,h*.17]],sd+2,false,1,6)]]},
+  skill:(s,sd)=>{const a=s/2;return [[hand([[-a,-a],[a,-a],[a,a],[-a,a]],sd,true,1.2,7)],
+    [hand([[s*.08,-s*.34],[-s*.2,s*.06],[s*.02,s*.06],[-s*.08,s*.34],[s*.2,-s*.06],[-s*.02,-s*.06]],sd+1,true,.8,4)]]},
+  doc:(s,sd)=>{const w=s*.78,h=s,L=-w/2,T=-h/2,f=w*.3;const out=[[hand([[L,T],[-L-f,T],[-L,T+f],[-L,-T],[L,-T]],sd,true,1.6,12)],[hand([[-L-f,T],[-L-f,T+f],[-L,T+f]],sd+1,false,1,6)]];
+    out.push([hand([[L+w*.16,T+h*.24],[L+w*.5,T+h*.24]],sd+2,false,1,8),'acc']);
+    [.42,.56,.7,.84].forEach((y,i)=>out.push([hand([[L+w*.16,T+h*y],[L+w*(i%2?.62:.8),T+h*y]],sd+3+i,false,1,8)]));return out},
+  wave:(s,sd)=>{const hs=[.25,.6,.35,1,.5,.8,.3,.55,.2];const n=hs.length,w=s*1.2;return hs.map((v,i)=>{const x=-w/2+i*w/(n-1);return [hand([[x,-v*s/2],[x,v*s/2]],sd+i,false,1,8),i===3?'acc':'']})},
+  film:(s,sd)=>{const w=s*1.25,h=s*.85;return [[hand([[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]],sd,true,1.4,10)],
+    [hand([[-s*.13,-s*.2],[s*.22,0],[-s*.13,s*.2]],sd+1,true,1,6),'acc']]}};
+ICON.term=(s,sd)=>{const w=s*1.6,h=s;return [[hand([[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]],sd,true,1.4,10)],[hand([[-w/2,-h/2+h*.22],[w/2,-h/2+h*.22]],sd+1,false,1,10)],
+  [hand([[-w*.32,-h*.02],[-w*.17,h*.16],[-w*.32,h*.34]],sd+2,false,.8,5),'acc'],[hand([[-w*.08,h*.34],[w*.16,h*.34]],sd+3,false,.8,6)]]};
+const backOut=t=>1+2.7*Math.pow(t-1,3)+1.7*Math.pow(t-1,2);
+const OV=[['Environment','the install script','Python, audio-analysis libraries and a browser that captures frames'],
+ ['Skills','“All three”','Remotion, HyperFrames and a hand-drawn animation plugin'],
+ ['Rules','“Motion studio rules”','CLAUDE.md: how every video should look and sound'],
+ ['Tools','“Yes, build them”','beats.py and render.mjs, tested on sample videos']];
+const ovP=$('#ovPanels'),cardHost=$('#introCards'),playEl=$('#introPlay'),playhead=$('#playhead');const cardEls=[],cardIcons=[];
+OV.forEach((o,i)=>{const a=document.createElement('article');a.className='ov-panel';
+  a.innerHTML=`<p class="step">Step ${i+1}</p><h3>${o[0]}</h3><span class="lbl">Prompt</span><span class="bubble-say">${o[1]}</span><p class="result">${o[2]}</p>`;ovP.appendChild(a);
+  const f=document.createElement('div');f.className='frame';const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 200 125');svg.setAttribute('aria-hidden','true');
+  f.appendChild(svg);f.insertAdjacentHTML('beforeend',`<span>${o[0]}</span><b>${i+1}</b>`);cardHost.appendChild(f);cardEls.push(f)});
+const ovPanels=$$('.ov-panel');
+const addIcon=(ci,kind,x,y,s,sd,start)=>{const g=document.createElementNS(NS,'g');ICON[kind](s,sd).forEach(([d,c])=>{const q=document.createElementNS(NS,'path');q.setAttribute('d',d);if(c)q.setAttribute('class',c);g.appendChild(q)});
+  $('svg',cardEls[ci]).appendChild(g);cardIcons.push({g,x,y,start})};
+addIcon(0,'term',100,50,52,500,.07);
+for(let j=0;j<22;j++){const col=j%8,row=Math.floor(j/8);addIcon(1,'skill',37+col*18,30+row*20,14,200+j*5,.13+j*.0028)}
+addIcon(2,'doc',100,50,76,300,.21);
+addIcon(3,'wave',66,50,44,400,.29);addIcon(3,'film',142,50,44,420,.31);
+function cardRects(W,H,mob){const big=[],strip=[];
+  if(mob){const w=Math.min(W*.42,190),h=w*.625,g=12,x0=W/2-w-g/2,y0=H*.66-h-g/2;for(let i=0;i<4;i++)big.push([x0+(i%2)*(w+g),y0+Math.floor(i/2)*(h+g),w,h])}
+  else{const w=Math.min(300,(W*.86-54)/4),h=w*.625,g=18,x0=W/2-(4*w+3*g)/2;for(let i=0;i<4;i++)big.push([x0+i*(w+g),H*.56,w,h])}
+  const sw=Math.min(760,W*.92),g2=mob?8:14,w2=(sw-3*g2)/4,h2=w2*.625,y2=H-(mob?26:Math.max(28,H*.06))-h2,x2=W/2-sw/2;
+  for(let i=0;i<4;i++)strip.push([x2+i*(w2+g2),y2,w2,h2]);return {big,strip,x2,y2,sw}}
+const introPart=(p,st)=>{const W=st.clientWidth,H=st.clientHeight,mob=W<760;const R=cardRects(W,H,mob);
+  // phase A: words light up, cards fill with their icons
+  words.forEach((w,i)=>w.classList.toggle('on',p>.04+i*.08));
+  // phase B: title shrinks to the top, cards slide into the strip
+  const b=eio(seg(p,.36,.46));const top0=introTitle.offsetTop,top1=mob?76:Math.max(80,H*.1);
+  introTitle.style.transform=`translateY(${lerp(0,top1-top0,b)}px) scale(${lerp(1,mob?.55:.46,b)})`;
+  cardEls.forEach((f,i)=>{const A=R.big[i],B=R.strip[i];const x=lerp(A[0],B[0],b),y=lerp(A[1],B[1],b),w=lerp(A[2],B[2],b),h=lerp(A[3],B[3],b);
+    const v=seg(p,.02+i*.015,.06+i*.015);f.style.left=x+'px';f.style.top=y+'px';f.style.width=w+'px';f.style.height=h+'px';
+    f.style.fontSize=Math.max(10,w*.064)+'px';f.style.opacity=v;f.style.transform=`translateY(${(1-eo(v))*20}px)`});
+  cardIcons.forEach(o=>{const v=seg(p,o.start,o.start+.04);const sc=v>0?backOut(v):0;o.g.setAttribute('transform',`translate(${o.x} ${o.y+(1-v)*8}) scale(${sc.toFixed(3)})`);o.g.style.opacity=v>0?1:0});
+  // phase C: the strip plays through the four steps
+  const c=seg(p,.46,.5);const q=seg(p,.5,.98)*4;const idx=Math.min(3,Math.floor(q));
+  ovPanels.forEach((el,i)=>{const l=q-i;const inn=i===0?1:seg(l,-.08,.08),out=i===3?0:seg(l,.92,1.08);
+    el.style.opacity=c*inn*(1-out);el.style.transform=`translate(-50%,-50%) translateY(${(1-inn)*30-out*30+(1-c)*24}px)`});
+  cardEls.forEach((f,i)=>f.classList.toggle('on',c>.5&&i===idx));
+  playEl.style.opacity=c;playEl.style.left=(W/2-11)+'px';playEl.style.top=(R.y2-36)+'px';
+  playhead.style.opacity=c;playhead.style.left=(R.x2+clamp(q/4)*R.sw-1)+'px';playhead.style.top=(R.y2-6)+'px';playhead.style.height=(R.strip[0][3]+12)+'px'};
+
+S.intro=(p,st)=>{heroPart(seg(p,0,.34),st);introPart(seg(p,.25,1),st)};
+// wipes
+$$('[data-scene="wipe"]').forEach((sec,i)=>{const st=$('.stage',sec);const from=sec.dataset.from;st.style.background=from;sec._layers=makeBlobs(st,sec.dataset.to,20+i*7);
+  sec._theme=(from==='#000')?'dark':'light'});
+S.wipe=(p,st,sec)=>setBlobs(sec._layers,p,st.clientHeight);
+
+// step 1
+const TERM=[['c','# 1. Runtime: Node 22+, ffmpeg, Python for audio analysis'],['','brew install node ffmpeg python   # macOS; apt install on Linux'],['','pip install numpy librosa soundfile'],
+['c','# 2. A clean project and a headless browser'],['','mkdir motion-studio && cd motion-studio && npm init -y'],['','npm i -D playwright && npx playwright install chromium'],
+['c','# 3. Framework skills (optional)'],['','npx skills add remotion-dev/skills'],['','npx skills add heygen-com/hyperframes'],
+['c','# 4. Hand-drawn look (optional)'],['','claude plugin marketplace add buildwithhanif/claude-animation-skill'],['','claude plugin install claude-animation@claude-animation-skill'],
+['c','# 5. Start Claude Code on Opus 5.5 at high effort'],['','claude --model claude-opus-5-5']];
+const termPre=$('#termPre'),term=$('#term'),cap1=$('#cap1');
+// copy buttons for the prompts; fall back to a hidden textarea where the clipboard API is blocked
+function copyButton(btn,getText){btn.addEventListener('click',async()=>{const lbl=$('span',btn),idle=lbl.textContent,txt=getText();let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true}catch(_){try{const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove()}catch(__){}}
+  btn.classList.toggle('done',ok);lbl.textContent=ok?'Copied':'Copy failed';clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.classList.remove('done');lbl.textContent=idle},1800)})}
+copyButton($('#termCopy'),()=>TERM.map(([k,t])=>t).join('\n'));
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const TOT=TERM.reduce((a,l)=>a+l[1].length,0);
+// the install script types itself once the scene is in view, independent of scrolling
+let termTyping=false;
+function termHTML(n){let html='';for(const [k,t] of TERM){if(n<=0)break;const s=t.slice(0,n);n-=t.length;html+=k==='c'?`<span class="c">${esc(s)}</span>\n`:`<span class="d">$ </span>${esc(s)}\n`}return html}
+function typeTerm(){termTyping=true;if(reduce){termPre.innerHTML=termHTML(TOT);return}
+  const t0=performance.now(),dur=TOT*4;
+  (function tick(now){const k=clamp((now-t0)/dur);termPre.innerHTML=termHTML(Math.round(TOT*k));if(k<1)requestAnimationFrame(tick)})(t0)}
+S.step1=(p,st)=>{if(p>=.03&&!termTyping)typeTerm();
+  term.style.transform='translate(-50%,-50%)';cap1.style.opacity=seg(p,.08,.2)};
+
+// why: each card slides in with its hand-drawn icon
+ICON.browser=(s,sd)=>{const w=s*1.5,h=s*1.05;return [[hand([[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]],sd,true,1.4,10)],[hand([[-w/2,-h/2+h*.22],[w/2,-h/2+h*.22]],sd+1,false,1,10)],
+  [handCircle(0,h*.12,s*.22,s*.22,sd+2),'acc'],[handCircle(0,h*.12,s*.08,s*.08,sd+3)]]};
+const whyCards=$$('#why article');
+whyCards.forEach((a,i)=>{const svg=$('svg',a);ICON[svg.dataset.icon](46,600+i*10).forEach(([d,c])=>{const q=document.createElementNS(NS,'path');q.setAttribute('d',d);if(c)q.setAttribute('class',c);svg.appendChild(q)})});
+const whyGrid=$('#why');
+S.why=(p,st)=>{const sh=$('.s-head',st);whyGrid.style.top=(sh.offsetTop+sh.offsetHeight+(st.clientHeight<800?18:32))+'px';whyCards.forEach((a,i)=>{const v=seg(p,.04+i*.1,.16+i*.1);a.style.opacity=v;a.style.transform=`translateY(${(1-eo(v))*36}px)`;
+  $('svg',a).style.transform=`scale(${v>0?backOut(seg(p,.08+i*.1,.2+i*.1)):0})`})};
+
+// step 2
+const chat=$('#chat'),chatPs=$$('p',chat),cards=$$('.card'),cap2=$('#cap2'),stack=$('#stack');
+S.step2=(p,st)=>{p=seg(p,0,.77);const W=st.clientWidth,H=st.clientHeight;const mob=W<760;
+  const cw=mob?Math.min(W*.86,340):Math.min(300,W*.27),ch=mob?Math.min(H*.13,112):Math.min(210,H*.3);
+  stack.style.setProperty('--cw',cw+'px');stack.style.setProperty('--ch',ch+'px');stack.style.top=(mob?56:53)+'%';
+  chat.style.transform=`translate(-50%,-50%) translateY(${-seg(p,.27,.33)*40}px)`;chat.style.opacity=1-seg(p,.27,.33);
+  chatPs.forEach((c,i)=>{const t=seg(p,.03+i*.1,.09+i*.1);c.style.opacity=t;c.style.transform=`translateY(${(1-eo(t))*16}px)`});
+  const t1=eo(seg(p,.32,.56)),t2=eio(seg(p,.62,.82));
+  cards.forEach((c,j)=>{const i=2-j; // i: 0 Remotion top
+    const ftx=mob?0:(i-1)*(cw+22),fty=mob?(i-1)*(ch+10):0;
+    const rx=lerp(lerp(0,56,t1),0,t2),rz=lerp(lerp(0,-40,t1),0,t2),tz=lerp(lerp(0,(1-i)*(mob?70:105),t1),0,t2);
+    const tx=lerp(0,ftx,t2),ty=lerp(lerp(0,mob?-10:0,t1),fty,t2);const s=lerp(lerp(.9,mob?.9:1,t1),1,t2);
+    c.style.transform=`translate3d(${tx}px,${ty}px,0) rotateX(${rx}deg) rotateZ(${rz}deg) translateZ(${tz}px) scale(${s})`;
+    c.style.opacity=seg(p,.28+j*.02,.34+j*.02);$('p',c).style.opacity=seg(p,.74,.84)});
+  cap2.style.opacity=seg(p,.86,.93)};
+
+// step 3
+const DOC=[['# Render contract','- Every film is a pure function of time: window.seek(t) paints frame t.\n- No CSS transitions, no setTimeout, no requestAnimationFrame in render mode,\n  no state carried between frames. Seeded noise only (mulberry32), never Math.random.\n- Render with `node render.mjs`, encode H.264 yuv420p, CRF 16.'],
+['# Look','- Banned defaults: centered title on gradient, everything fading in,\n  corner labels and frame borders, glow on UI chrome, generic particle bursts.\n- One display face, one UI face. One accent color unless the brief says otherwise.\n- Every 2 to 4 seconds something new must happen on screen.'],
+['# Sound','- Score and SFX are synthesized in code unless a track is supplied.\n- Place hits on the measured beat grid (beats.json). Loudness -14 LUFS.'],
+['# Loop before you show me anything','1. Render one frame per beat as a contact sheet and LOOK at it.\n2. Score it 1-10 on: hook in first 2s, readability at phone size,\n   motion quality, variety, brand accuracy, sound sync.\n3. Fix the 3 worst problems. Repeat until every score is 8+.\n4. Only then do the full render.']];
+const doc=$('#doc');copyButton($('#docCopy'),()=>'# Motion studio rules\n\n'+DOC.map(d=>d[0]+'\n'+d[1]).join('\n\n'));doc.innerHTML='<div class="h"># Motion studio rules</div>\n'+DOC.map(d=>`<div class="sec"><span class="h">${esc(d[0])}</span>\n${esc(d[1])}\n\n</div>`).join('');
+const secs=$$('.sec',doc),r3Items=$$('#r3List .r3-item'),r3List=$('#r3List'),r3Note=$('#r3Note');
+const sstep=t=>t*t*(3-2*t);
+function toHsl(h){const r=parseInt(h.slice(1,3),16)/255,g=parseInt(h.slice(3,5),16)/255,b=parseInt(h.slice(5,7),16)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let H=0,S=0;
+  if(mx!==mn){const d=mx-mn;S=l>.5?d/(2-mx-mn):d/(mx+mn);H=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;H*=60}return [H,S*100,l*100]}
+function hslMix(a,b,t){const A=toHsl(a),B=toHsl(b);let dh=B[0]-A[0];if(dh>180)dh-=360;if(dh<-180)dh+=360;return `hsl(${(A[0]+dh*t+360)%360} ${lerp(A[1],B[1],t)}% ${lerp(A[2],B[2],t)}%)`}
+S.step3=p=>{p=seg(p,0,.64); // the last stretch is covered by the next scene sliding up
+  // continuous position across the four rules: no holds, so scrolling feels light
+  const pos=seg(p,.03,.9)*3,i=Math.min(2,Math.floor(pos)),f=pos-i;
+  const o=r3Items.map(e=>e.offsetTop-r3Items[0].offsetTop);
+  r3List.style.transform=`translateY(${-lerp(o[i],o[i+1],f)}px)`;
+  r3Items.forEach((e,j)=>e.style.opacity=1-.6*sstep(clamp(Math.abs(pos-j))));
+  doc.style.transform=`translateY(${-(lerp(secs[i].offsetTop,secs[i+1].offsetTop,f)-18)}px)`;
+  secs.forEach((e,j)=>e.style.opacity=1-.75*clamp(Math.abs(pos-j)));
+  r3Note.style.opacity=seg(p,.88,.97)};
+// step 4
+const wave=$('#wave'),ticks=$('#ticks'),band=$('#band'),t4Title=$('#t4Title'),t4Step=$('#t4Step'),sheet=$('#sheet'),pB=$('#pBeats'),pR=$('#pRender');
+{const r=mulberry32(5);let s='';const N=125,w=1000/N;for(let i=0;i<N;i++){const beat=i%12<2;const h=beat?80+r()*18:12+r()*46;s+=`<rect x="${(i*w+1).toFixed(1)}" y="${100-h}" width="${(w-2.4).toFixed(1)}" height="${2*h}" rx="2" fill="#ff4d6a"/>`}wave.innerHTML=s;
+ for(let b=0;b<11;b++){const i=document.createElement('i');i.style.left=(b*12*1000/N/10+.25)+'%';ticks.appendChild(i)}}
+const tickEls=$$('i',ticks);
+// contact sheet: ten frames of a hand-drawn film, one per beat
+const SHEET=Array.from({length:10},(_,i)=>`assets/images/contact-sheet/frame-${String(i+1).padStart(2,'0')}.jpg`);
+SHEET.forEach((src,i)=>{const d=document.createElement('div');d.innerHTML=`<img src="${src}" alt="" loading="lazy" decoding="async"><b>${i+1}</b>`;sheet.appendChild(d)});
+const sheetEls=[...sheet.children];
+const chat4=$('#chat4'),chat4Ps=$$('p',chat4),chat4Lbl=$('.term-lbl',chat4);
+S.step4=(p,st)=>{const H=st.clientHeight;const mob=st.clientWidth<760;
+  // first the prompt: Claude asks, you answer; then the waveform sweeps in
+  const c=1-seg(p,.17,.22);chat4.style.opacity=c;chat4.style.transform=`translate(-50%,0) translateY(${(1-c)*-30}px)`;
+  chat4Lbl.style.opacity=seg(p,0,.04);chat4Ps.forEach((e,i)=>{const t=seg(p,.03+i*.06,.07+i*.06);e.style.opacity=t;e.style.transform=`translateY(${(1-eo(t))*16}px)`});
+  const lift=(1-eio(seg(p,.17,.25)))*H*.1;p=seg(p,.22,1);
+  band.style.transform=`translate(${(1-eo(seg(p,0,.24)))*100}%,-50%)`;band.style.opacity=1-seg(p,.5,.58);
+  const up=eio(seg(p,.24,.34));t4Title.style.transform=`translateY(${lerp(-50,0,0)}%) translateY(${-up*H*(mob?.3:.31)-lift}px) scale(${lerp(1,mob?.62:.55,up)})`;
+  t4Step.style.opacity=1-up;
+  tickEls.forEach((t,i)=>{const v=seg(p,.3+i*.018,.33+i*.018);t.style.opacity=v;t.style.transform=`translateY(${(1-eo(v))*-30}px)`});
+  pB.style.opacity=seg(p,.33,.39)*(1-seg(p,.52,.57));pB.style.transform=`translate(-50%,${(1-seg(p,.33,.39))*20}px)`;
+  pR.style.opacity=seg(p,.62,.68);pR.style.transform=`translate(-50%,${(1-seg(p,.62,.68))*20}px)`;
+  sheet.style.transform=`translate(-50%,-50%)`;sheetEls.forEach((e,i)=>{const v=seg(p,.58+i*.03,.61+i*.03);e.style.opacity=v;e.style.transform=`scale(${lerp(.7,1,eo(v))})`})};
+
+// pipeline
+const row1=$('#row1'),row2=$('#row2'),tread=$('#tread'),capPipe=$('#capPipe');
+function rowAnim(row,a,b,p,mob){const kids=[...$('.row',row).children];const step=(b-a)/kids.length;kids.forEach((k,i)=>{const v=seg(p,a+i*step,a+(i+1)*step);
+  if(k.classList.contains('arrow'))k.style.transform=mob?`scaleY(${v})`:`scaleX(${v})`;else{k.style.opacity=v;k.style.transform=`translateY(${(1-eo(v))*14}px)`}})}
+S.pipe=(p,st)=>{p=seg(p,0,.76);const mob=st.clientWidth<760;
+  rowAnim(row1,.04,.4,p,mob);rowAnim(row2,.46,.84,p,mob);$$('.row-lbl',row1)[0].style.opacity=seg(p,.02,.06);$$('.row-lbl',row2)[0].style.opacity=seg(p,.44,.48);
+  tread.textContent=(seg(p,0,1)*15).toFixed(2);
+  if(mob){row1.style.opacity=1-seg(p,.42,.45);row1.style.display=p<.45?'':'none';row2.style.display=p>=.45?'':'none'}else{row1.style.opacity=1;row1.style.display='';row2.style.display=''}
+  capPipe.style.opacity=seg(p,.88,.94)};
+
+// help: same mechanics as the studio rules; the window plays the studio's film while in view
+const hItems=$$('#helpList .r3-item'),hList=$('#helpList'),hBg=$('#hgbg'),hScenes=$$('#hvScenes .hvs'),hName=$('#hvName');
+const HN=['demo.mp4','motion-tokens.mp4','whats-new.mp4','variants.mp4','study-readout.mp4','journey-map.mp4','your-idea.mp4'];
+const GH=[['#9b7bff','#f05ae0'],['#f58ad2','#ffbc8c'],['#4fb0ff','#40e6a5'],['#ffd166','#ff8f6b'],['#7ee0ff','#a98bff']];
+{const g=$('#s7svg');const add=(d,c)=>{const q=document.createElementNS(NS,'path');q.setAttribute('d',d);if(c)q.setAttribute('class',c);g.appendChild(q);return q};
+ add(hand([[40,150],[280,150]],77,false,1.2,12));
+ [[70,60],[110,96],[150,126]].forEach(([x,y],i)=>{const q=add(handCircle(x,y,12,12,80+i));q.style.opacity=.2+i*.15});
+ const b=add(handCircle(200,128,14,14,90),'acc');b.classList.add('ball');
+ [[252,52],[276,74],[238,84]].forEach(([x,y],i)=>add(hand([[x-6,y],[x+6,y]],95+i,false,.6,4)+hand([[x,y-6],[x,y+6]],99+i,false,.6,4),'acc'))}
+S.help=p=>{p=seg(p,0,.83); // the last stretch is covered by the next scene sliding up
+  const N=hItems.length,pos=seg(p,.02,.9)*(N-1),i=Math.min(N-2,Math.floor(pos)),f=pos-i;
+  const o=hItems.map(e=>e.offsetTop-hItems[0].offsetTop);
+  hList.style.transform=`translateY(${-lerp(o[i],o[i+1],f)}px)`;
+  hItems.forEach((e,j)=>e.style.opacity=1-.6*sstep(clamp(Math.abs(pos-j))));
+  hScenes.forEach((e,j)=>{const d=pos-j,v=1-sstep(clamp(Math.abs(d)*1.6));e.style.opacity=v;e.style.transform=`translateY(${d*-14}px) scale(${.96+.04*v})`;e.style.visibility=v>0?'visible':'hidden'});
+  hName.textContent=HN[Math.min(HN.length-1,Math.round(pos))];
+  const A=GH[i%GH.length],B=GH[(i+1)%GH.length],t=sstep(f);
+  hBg.style.background=`linear-gradient(125deg,${hslMix(A[0],B[0],t)} 0%,${hslMix(A[1],B[1],t)} 100%)`};
+// film: one frame per scroll position, drawn on a canvas (cover on wide screens, fit on tall ones)
+const fc=$('#filmCanvas'),fx=fc.getContext('2d');
+const FR=Array.from({length:107},(_,i)=>`assets/images/film-frames/${String(i+1).padStart(3,'0')}.webp`).map(src=>{const im=new Image();im.decoding='async';im.src=src;return im});
+let fLast=-1,fWant=0;
+function sizeFilm(){const r=fc.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);fc.width=Math.round(r.width*d);fc.height=Math.round(r.height*d);fLast=-1;drawFilm(fWant)}
+function drawFilm(i){const im=FR[i];if(!im)return;if(!im.complete||!im.naturalWidth){im.addEventListener('load',()=>{if(fWant===i)drawFilm(i)},{once:true});return}
+  const cw=fc.width,ch=fc.height,s=(cw>=ch?Math.max:Math.min)(cw/im.naturalWidth,ch/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;
+  fx.fillStyle='#fff';fx.fillRect(0,0,cw,ch);fx.drawImage(im,(cw-w)/2,(ch-h)/2,w,h);fLast=i}
+const finalIn=$('#final'),fT=$('#finalTitle'),fS=$('#finalSub'),fB=$('#finalBtns'),fP=$('#finalTip');
+S.film=p=>{const fp=seg(p,0,.74); // frames first, then the blast opens onto the closing screen
+  const i=Math.round(fp*(FR.length-1));fWant=i;if(i!==fLast)drawFilm(i);
+  const burst=eo(seg(p,.74,.86));finalIn.style.clipPath=burst>=1?'none':`circle(${burst*120}% at 50% 52%)`;finalIn.style.visibility=burst>0?'visible':'hidden';
+  // the closing content bursts in all at once, on its own clock, once the blast has opened
+  finalIn.classList.toggle('on',p>=.8)};
+addEventListener('resize',sizeFilm);sizeFilm();
+
+// nav: highlight the section in view; links scroll smoothly to the start of each section
+const navLinks=$$('.navpill [data-nav]'),navSecs=navLinks.map(a=>document.getElementById(a.dataset.nav));
+function navActive(){const mid=innerHeight*.5;let on=null;navSecs.forEach((sec,i)=>{if(!sec)return;const r=sec.getBoundingClientRect();if(r.top<=mid&&r.bottom>mid)on=i});
+  navLinks.forEach((a,i)=>{const act=i===on&&a.dataset.nav!=='start';a.classList.toggle('on',act);if(act)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')});
+  const cur=navLinks[on];if(cur&&cur.parentElement.classList.contains('navitems')&&cur!==navActive._last){navActive._last=cur;const box=cur.parentElement;box.scrollTo({left:cur.offsetLeft-box.clientWidth/2+cur.offsetWidth/2,behavior:'smooth'})}}
+navLinks.forEach(a=>a.addEventListener('click',e=>{const sec=document.getElementById(a.dataset.nav);if(!sec)return;e.preventDefault();scrollTo({top:sec.getBoundingClientRect().top+scrollY+2,behavior:'smooth'})}));
+
+/* ---------- loop ---------- */
+const scenes=$$('[data-scene]').map(sec=>({sec,st:$('.stage',sec),fn:S[sec.dataset.scene]}));
+const top=$('#top');
+function themeOf(s,r){const cls=s.sec.classList;if(s.sec.dataset.scene==='wipe'){const p0=clamp(-r.top/(r.height-s.st.clientHeight));return p0>.6?(s.sec.dataset.to==='light'?'light':'dark'):s.sec._theme}
+  return cls.contains('dark')?'dark':'light'}
+function render(){const vh=innerHeight,mid=vh/2;let theme='light',midTheme='light';
+  for(const s of scenes){const r=s.sec.getBoundingClientRect();
+    if(r.top<=40&&r.bottom>40)theme=themeOf(s,r);
+    if(r.top<=mid&&r.bottom>mid)midTheme=themeOf(s,r);
+    if(r.bottom<-vh*.2||r.top>vh*1.2)continue;
+    const total=r.height-s.st.clientHeight;const p=clamp(-r.top/total);if(s.fn)s.fn(p,s.st,s.sec)}
+  top.classList.toggle('on-dark',theme==='dark');navActive();sbar.classList.toggle('on-dark',midTheme==='dark');placeThumb()}
+// always-visible scrollbar: black on light scenes, white on dark ones; drag it or click the track
+const sbar=document.createElement('div');sbar.className='sbar';sbar.setAttribute('aria-hidden','true');sbar.innerHTML='<i></i>';document.body.appendChild(sbar);const sthumb=sbar.firstChild;
+function thumbSize(){const vh=innerHeight,sh=document.documentElement.scrollHeight;return Math.max(36,vh*vh/sh)}
+function placeThumb(){const vh=innerHeight,sh=document.documentElement.scrollHeight,t=thumbSize(),k=clamp(scrollY/Math.max(1,sh-vh));sthumb.style.height=t+'px';sthumb.style.transform=`translateY(${k*(vh-t-8)}px)`}
+let sDrag=null;
+sbar.addEventListener('pointerdown',e=>{const vh=innerHeight,sh=document.documentElement.scrollHeight,t=thumbSize(),k=clamp(scrollY/Math.max(1,sh-vh)),y0=k*(vh-t-8)+4;
+  if(e.clientY<y0||e.clientY>y0+t){scrollTo(0,clamp((e.clientY-t/2-4)/(vh-t-8))*(sh-vh))}
+  sDrag={y:e.clientY,s:scrollY};sbar.setPointerCapture(e.pointerId);sbar.classList.add('drag');e.preventDefault()});
+sbar.addEventListener('pointermove',e=>{if(!sDrag)return;const vh=innerHeight,sh=document.documentElement.scrollHeight,t=thumbSize();scrollTo(0,sDrag.s+(e.clientY-sDrag.y)*(sh-vh)/(vh-t-8))});
+const sEnd=()=>{sDrag=null;sbar.classList.remove('drag')};sbar.addEventListener('pointerup',sEnd);sbar.addEventListener('pointercancel',sEnd);
+let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
+addEventListener('scroll',req,{passive:true});addEventListener('resize',()=>{render();sizeSpecks()});
+scenes.forEach(s=>{if(s.fn)s.fn(0,s.st,s.sec)});render();
+document.fonts&&document.fonts.ready.then(render);
+
+/* ---------- final ---------- */
+const cv=$('#specks'),cx=cv.getContext('2d');let SP=[];
+function sizeSpecks(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;cx.setTransform(d,0,0,d,0,0);
+  const rnd=mulberry32(99);SP=Array.from({length:Math.round(r.width/40)},()=>({x:rnd()*r.width,y:rnd()*r.height,v:12+rnd()*26,a:rnd()*6.28,s:2+rnd()*4,pink:rnd()<.35}))}
+sizeSpecks();let last=performance.now();
+function specks(now){const dt=Math.min(.05,(now-last)/1000);last=now;const w=cv.clientWidth,h=cv.clientHeight;cx.clearRect(0,0,w,h);
+  for(const s of SP){if(!reduce){s.y+=s.v*dt;s.a+=dt*1.5;if(s.y>h+10){s.y=-10}}cx.save();cx.translate(s.x,s.y);cx.rotate(s.a);cx.fillStyle=s.pink?'#ff4d6a':'#000';cx.fillRect(-s.s/2,-1,s.s,2);cx.restore()}
+  if(!reduce)requestAnimationFrame(specks)}
+requestAnimationFrame(specks);
+})();
+</script>
+</body>
+</html>
