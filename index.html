@@ -449,7 +449,7 @@ html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
 <section class="scene dark" data-scene="step1" id="setup" style="--len:240">
   <div class="stage">
     <div class="s-head"><p class="step">Step 1 of 4</p><h2>Set up the machine</h2></div>
-    <div class="term" id="term"><p class="term-lbl">Give this prompt to Claude</p><div class="bar"><i></i><i></i><i></i><button class="copy" id="termCopy" type="button" aria-label="Copy the prompt"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg><span>Copy prompt</span></button></div><pre id="termPre"></pre></div>
+    <div class="term" id="term"><p class="term-lbl">Give this prompt to Claude Code</p><div class="bar"><i></i><i></i><i></i><button class="copy" id="termCopy" type="button" aria-label="Copy the prompt"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg><span>Copy prompt</span></button></div><pre id="termPre"></pre></div>
     <p class="caption small" id="cap1"><b style="color:#fff;font-weight:600">What happens:</b> Claude installs Python, the libraries and Chromium, then asks whether to install the third-party add-ons.</p>
   </div>
 </section>
@@ -461,13 +461,13 @@ html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
       <p class="small" style="margin:14px auto 0;max-width:52ch">Two jobs need doing: one side listens to the music, the other films the page. Everything Claude installed serves one of them.</p></div>
     <div class="why" id="why">
       <article><svg viewBox="-50 -40 100 80" aria-hidden="true" data-icon="term"></svg><div><p class="why-k">Python 3.15 in .venv</p><h3>Runs the music analysis</h3>
-        <p>beats.py is a Python script. The Mac only had the old system Python 3.9, so a new one went into its own environment and the system one stayed untouched.</p><span class="why-u">used by beats.py</span></div></article>
+        <p>Python is the language the music analysis is written in. Claude feeds it the soundtrack, and beats.py works out the tempo and the exact moment of every beat, so cuts and hits can land on the music. A fresh Python 3.15 runs in its own .venv folder, so nothing on the rest of the Mac changes.</p><span class="why-u">used by beats.py</span></div></article>
       <article><svg viewBox="-50 -40 100 80" aria-hidden="true" data-icon="wave"></svg><div><p class="why-k">numpy, librosa, soundfile</p><h3>Hears the beat</h3>
-        <p>soundfile reads the track, librosa finds beats, downbeats and hits, numpy does the math. The result is beats.json, so motion lands on the music.</p><span class="why-u">used by beats.py</span></div></article>
+        <p>Three helper libraries for Python. soundfile opens the music file. librosa listens to it and marks every beat, the strong first beat of each bar, and sharp hits like drums. numpy does the number crunching underneath. Everything is saved to beats.json, a timing map Claude follows so cuts and movements land exactly on the music.</p><span class="why-u">used by beats.py</span></div></article>
       <article><svg viewBox="-50 -40 100 80" aria-hidden="true" data-icon="browser"></svg><div><p class="why-k">Playwright + Chromium</p><h3>Films the page</h3>
-        <p>Every film is a web page. A browser with no window opens it, calls window.seek(t) for each frame and captures it, so every frame is exact.</p><span class="why-u">used by render.mjs</span></div></article>
-      <article><svg viewBox="-50 -40 100 80" aria-hidden="true" data-icon="film"></svg><div><p class="why-k">Node 24 and ffmpeg <em>already installed</em></p><h3>Builds the MP4</h3>
-        <p>Node runs render.mjs. ffmpeg joins the captured frames and the music into an H.264 video and brings the sound to −14 LUFS.</p><span class="why-u">used by render.mjs</span></div></article>
+        <p>Claude builds each film as a web page with the animation in it. Chromium is a browser that runs out of sight, and Playwright is the remote control that drives it. Together they jump the page to each moment of the film, one frame at a time, and take a screenshot. Those screenshots become the video’s frames, so nothing stutters or gets skipped, even on a slow Mac.</p><span class="why-u">used by render.mjs</span></div></article>
+      <article><svg viewBox="-50 -40 100 80" aria-hidden="true" data-icon="film"></svg><div><p class="why-k">Node 24 and ffmpeg</p><h3>Builds the MP4</h3>
+        <p>Node runs render.mjs, the script that oversees the whole render. ffmpeg is the video tool that puts it together: it stitches the screenshots into a moving picture, adds the music, and evens out the volume to the level streaming platforms use (−14 LUFS). The result is a standard MP4 that plays anywhere.</p><span class="why-u">used by render.mjs</span></div></article>
     </div>
   </div>
 </section>
@@ -526,11 +526,11 @@ html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
     <div class="band" id="band"><svg id="wave" viewBox="0 0 1000 200" preserveAspectRatio="none"></svg><div class="ticks" id="ticks"></div></div>
     <div class="sheet" id="sheet"></div>
     <div class="t4-panel" id="pBeats">
-      <h3>beats.py</h3><p class="what">Listens to music and finds the beats.</p>
+      <h3>beats.py</h3><p class="what">Listens to the soundtrack and writes down exactly when every beat happens, so Claude can time each cut and movement to the music.</p>
       <ul><li>Beats, downbeats and hits go to beats.json</li><li>Error of at most 3.5 ms</li><li>Synthesized music gets an exact grid from its tempo</li></ul>
     </div>
     <div class="t4-panel" id="pRender">
-      <h3>render.mjs</h3><p class="what">Turns an animation into a video.</p>
+      <h3>render.mjs</h3><p class="what">Turns Claude’s animated web page into a finished MP4, frame by frame, and checks the result before anyone watches it.</p>
       <ul><li>MP4: H.264, CRF 16</li><li>Contact sheet: one frame per beat</li><li>Checks that frames don’t depend on render order</li><li>Blocks Math.random, warns about timers</li><li>Brings audio to −14 LUFS without clipping</li></ul>
     </div>
   </div>
