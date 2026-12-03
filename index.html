@@ -112,6 +112,17 @@ code{font-family:var(--mono)}
 
 /* hero */
 .hero-title{font-size:clamp(64px,13vw,200px);line-height:.9}
+/* hero letters: every few seconds a wave runs through the title and each letter briefly turns into its own pattern */
+.hero-title .lt{position:relative;display:inline-block;color:#000}
+.hero-title .lt b{position:absolute;inset:0;font-weight:inherit;color:transparent;-webkit-background-clip:text;background-clip:text;clip-path:inset(100% 0 0 0);pointer-events:none}
+.lt .p0{background:repeating-linear-gradient(45deg,#ff4d6a 0 .09em,#1f8a9a .09em .18em)}
+.lt .p1{background:repeating-linear-gradient(180deg,#e8202f 0 .07em,transparent .07em .14em)}
+.lt .p2{background:radial-gradient(circle,#f7d84a 0 32%,transparent 34%) 0 0/.3em .3em,#232a55}
+.lt .p3{background:conic-gradient(#ff4d6a 0 25%,#f7d84a 0 50%,#232a55 0 75%,#8fd0a8 0) 0 0/.55em .55em}
+.lt .p4{background:conic-gradient(from 45deg,#8fd0a8 25%,#f7d84a 0 50%,#8fd0a8 0 75%,#f7d84a 0) 0 0/.24em .24em}
+.lt .p5{background:linear-gradient(135deg,#e8202f 0 46%,#f7d84a 46% 70%,#1f8a9a 70%)}
+.lt .p6{background:repeating-linear-gradient(90deg,#1f8a9a 0 .06em,#232a55 .06em .12em)}
+.lt .p7{background:radial-gradient(circle,#ff4d6a 0 36%,transparent 38%) 0 0/.17em .17em}
 .hero-kicker{margin-top:22px;font-weight:500;font-size:clamp(14px,1.3vw,18px);color:var(--mid)}
 .device{position:absolute;left:50%;top:50%;width:min(880px,90vw);border:3px solid var(--black);border-radius:22px;background:#111;color:#eee;
   box-shadow:0 0 0 10px var(--black);text-align:left;overflow:hidden}
@@ -508,7 +519,7 @@ html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
 <section class="scene light counts" id="start" data-scene="intro" style="--len:840">
   <div class="stage">
     <div class="layer" id="heroText">
-      <h1 class="hero-title">Motion<br>Studio</h1>
+      <h1 class="hero-title" id="heroTitle" aria-label="Motion Studio">Motion<br>Studio</h1>
       <p class="hero-kicker" style="max-width:44ch;line-height:1.5">How we set up a studio where Claude turns code into videos, on the beat and self-checked.<br><span style="display:inline-block;margin-top:10px"><b style="color:#000">4</b> prompts&nbsp;&nbsp;<b style="color:#000">22</b> skills&nbsp;&nbsp;<b style="color:#000">1</b> rules file&nbsp;&nbsp;<b style="color:#000">2</b> tools</span></p>
     </div>
     <div id="introWrap" style="position:absolute;inset:0">
@@ -1088,6 +1099,17 @@ S.brief=(p,st)=>{p=seg(p,0,.88); // the last stretch is covered by the next scen
  const run=to=>{cancelAnimationFrame(raf);const from=cur,t0=performance.now(),d=reduce?0:550;
    (function tick(n){const k=d?eio(clamp((n-t0)/d)):1;cur=lerp(from,to,k);tc.textContent=fmt(cur);if(k<1)raf=requestAnimationFrame(tick)})(t0)};
  ['pointerenter','focus'].forEach(e=>rw.addEventListener(e,()=>run(0)));['pointerleave','blur'].forEach(e=>rw.addEventListener(e,()=>run(END())));tc.textContent=fmt(cur)}
+
+// hero title: split into letters; a wave plays through them in order every few seconds
+{const h=$('#heroTitle');let n=0;
+ h.innerHTML=h.innerHTML.split('<br>').map(line=>[...line].map(ch=>`<span class="lt" aria-hidden="true">${ch}<b class="p${(n++)%8}">${ch}</b></span>`).join('')).join('<br>');
+ const L=$$('.lt',h);
+ const SHAPES=[['inset(100% 0 0 0)','inset(0 0 0 0)','inset(0 0 100% 0)'],['inset(0 100% 0 0)','inset(0 0 0 0)','inset(0 0 0 100%)'],['circle(0% at 50% 60%)','circle(80% at 50% 60%)','circle(0% at 50% 60%)']];
+ const wave=()=>{if(scrollY>innerHeight*1.2||document.hidden)return;
+   L.forEach((el,i)=>{const b=el.firstElementChild,[a,f,z]=SHAPES[i%3],d=1100,delay=i*110;
+     b.animate([{clipPath:a,backgroundPosition:'0 0'},{clipPath:f,offset:.32},{clipPath:f,offset:.68},{clipPath:z,backgroundPosition:'.5em .25em'}],{duration:d,delay,easing:'cubic-bezier(.65,0,.35,1)'});
+     el.animate([{color:'#000'},{color:'rgba(0,0,0,0)',offset:.28},{color:'rgba(0,0,0,0)',offset:.72},{color:'#000'}],{duration:d,delay,easing:'ease-in-out'})})};
+ if(!reduce){setTimeout(wave,2600);setInterval(wave,5000)}}
 
 /* ---------- loop ---------- */
 const scenes=$$('[data-scene]').map(sec=>({sec,st:$('.stage',sec),fn:S[sec.dataset.scene]}));
