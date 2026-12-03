@@ -31,17 +31,56 @@ button,a{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
 
 /* header */
-.top{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;justify-content:center;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0;pointer-events:none}
-.navpill{pointer-events:auto;display:flex;align-items:center;gap:clamp(10px,2vw,26px);max-width:calc(100vw - 32px);background:#000;color:#fff;border-radius:999px;padding:16px 24px;box-shadow:0 8px 24px rgba(0,0,0,.12);transition:background .3s,color .3s}
-.top.on-dark .navpill{background:#fff;color:#000;box-shadow:0 8px 24px rgba(0,0,0,.35)}
-.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;letter-spacing:-.02em;text-decoration:none;white-space:nowrap;flex:none}
-.logo svg{width:22px;height:22px}
-.navitems{display:flex;gap:clamp(10px,1.8vw,24px);overflow-x:auto;scrollbar-width:none}
-.navitems::-webkit-scrollbar{display:none}
-.navitems a{font-size:15px;font-weight:500;text-decoration:none;white-space:nowrap;opacity:.55;transition:opacity .2s}
-.navitems a:hover,.navitems a.on{opacity:1}
-.navitems a.on{font-weight:600}
-@media (max-width:760px){.logo span{display:none}.navpill{padding:16px 24px;gap:12px}.navitems a{font-size:14px}}
+/* video-player navigation: chapters on a scrub bar, time, play, chapter menu */
+:root{--bar:66px}
+@media (max-width:760px){:root{--bar:60px}}
+.player{position:fixed;left:0;right:0;bottom:0;z-index:55;padding:0 clamp(12px,2vw,24px) calc(6px + env(safe-area-inset-bottom,0px));color:#fff;--pc:255,255,255;transition:color .3s}
+.player::before,.player::after{content:"";position:absolute;left:0;right:0;top:-48px;bottom:0;z-index:-1;pointer-events:none;transition:opacity .35s}
+.player::before{background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.75))}
+.player::after{background:linear-gradient(rgba(255,255,255,0),rgba(255,255,255,.92));opacity:0}
+.player.on-light{color:#000;--pc:0,0,0}
+.player.on-light::before{opacity:0}.player.on-light::after{opacity:1}
+/* no backdrop behind the bar: the glass pills carry the contrast on their own */
+.player::before,.player::after{display:none}
+.pl-track{position:relative;height:16px;cursor:pointer;touch-action:none;outline-offset:2px}
+.pl-chapters{position:absolute;left:0;right:0;top:50%;height:4px;transform:translateY(-50%);display:flex;gap:3px}
+.pl-seg{position:relative;height:100%;min-width:2px;background:rgba(var(--pc),.25);overflow:hidden;transition:transform .15s}
+.pl-seg i{position:absolute;inset:0;background-image:linear-gradient(90deg,#ff1f3d,#ff3d63 55%,#ff5fa8);background-repeat:no-repeat;transform-origin:left;transform:scaleX(0)}
+.pl-track:hover .pl-seg,.pl-track.drag .pl-seg{transform:scaleY(1.5)}
+.pl-track .pl-seg.hov{transform:scaleY(2.4)}
+.pl-dot{position:absolute;top:50%;left:0;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#ff3d63;box-shadow:0 0 0 3px rgba(255,61,99,.18);transition:transform .15s;pointer-events:none}
+.pl-track:hover .pl-dot,.pl-track.drag .pl-dot{transform:scale(1.2)}
+.pl-tip{position:absolute;bottom:24px;left:0;transform:translateX(-50%);background:rgba(15,15,15,.92);color:#fff;border-radius:8px;padding:6px 10px;font-size:12px;line-height:1.3;text-align:center;white-space:nowrap;opacity:0;transition:opacity .15s;pointer-events:none}
+.pl-tip b{display:block;font-weight:700}.pl-tip span{font:500 11px var(--mono);opacity:.75}
+.pl-track:hover .pl-tip,.pl-track.drag .pl-tip{opacity:1}
+.pl-row{display:flex;align-items:center;gap:6px;height:42px;margin-top:0}
+/* glass pills: dark glass over dark scenes, light glass over light ones */
+.pl-btn,.pl-time,.pl-chap,.pl-group{background:rgba(var(--gl),var(--ga));-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);box-shadow:none;transition:background .2s,box-shadow .2s}
+.player{--gl:255,255,255;--ga:.13}
+.player.on-light{--gl:255,255,255;--ga:.36}
+.player.on-light .pl-btn,.player.on-light .pl-time,.player.on-light .pl-chap,.player.on-light .pl-group{box-shadow:none}
+.player.on-light .pl-group .pl-btn{box-shadow:none}
+.pl-btn{width:40px;height:40px;flex:none;display:grid;place-items:center;border:0;color:inherit;cursor:pointer;border-radius:50%}
+.pl-btn:hover,.pl-chap:hover,.pl-chap[aria-expanded="true"]{background:rgba(var(--gl),calc(var(--ga) + .2))}
+.pl-btn svg{width:22px;height:22px;fill:currentColor}
+#plNext svg{width:19px;height:19px}
+.pl-time{height:40px;display:inline-flex;align-items:center;gap:.35em;padding:0 15px;border-radius:999px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl-chapwrap{position:relative;min-width:0}
+.pl-chap{height:40px;display:inline-flex;align-items:center;gap:4px;max-width:100%;border:0;color:inherit;font:600 14px var(--display);cursor:pointer;padding:0 10px 0 15px;border-radius:999px}
+.pl-chap span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-chap svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.pl-group{height:40px;display:flex;align-items:center;gap:2px;padding:0 3px 0 10px;border-radius:999px}
+.pl-group .pl-btn{width:34px;height:34px;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.pl-group .pl-btn:hover{background:rgba(var(--pc),.12)}
+.pl-menu{position:absolute;left:0;bottom:calc(100% + 30px);min-width:230px;background:rgba(15,15,15,.96);color:#fff;border-radius:14px;padding:8px;box-shadow:0 16px 40px rgba(0,0,0,.35)}
+.pl-menu button{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;color:inherit;font:500 14px var(--display);text-align:left;padding:9px 10px;border-radius:8px;cursor:pointer}
+.pl-menu button:hover{background:rgba(255,255,255,.1)}
+.pl-menu button.on{background:rgba(255,77,106,.18);font-weight:700}
+.pl-menu em{font:500 12px var(--mono);font-style:normal;opacity:.6;min-width:4ch}
+.pl-sp{flex:1}
+.player .logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;letter-spacing:-.02em;text-decoration:none;white-space:nowrap;padding:0 8px;flex:none}
+.player .logo svg{width:20px;height:20px}
+@media (max-width:760px){.player .logo span{display:none}#plFull{display:none}.pl-row{gap:5px;height:38px}.pl-btn{width:36px;height:36px}.pl-time{height:36px;padding:0 11px;font-size:12.5px}.pl-chap{height:36px;font-size:12.5px;padding:0 6px 0 11px}.pl-group{height:36px;padding:0 6px}}
 
 
 /* scenes */
@@ -124,7 +163,7 @@ code{font-family:var(--mono)}
 .term pre{margin:0;padding:clamp(14px,2.4vw,26px);font:400 clamp(11px,1.15vw,14.5px)/1.62 var(--mono);white-space:pre-wrap;word-break:break-word;color:#f2f2f2;min-height:min(44vh,400px)}
 .term .c{color:#6f6f6f}
 .term .d{color:#6f6f6f}
-.caption{position:absolute;left:50%;bottom:clamp(20px,4vh,40px);transform:translateX(-50%);width:min(640px,90vw);text-align:center}
+.caption{position:absolute;left:50%;bottom:calc(clamp(16px,3vh,32px) + var(--bar));transform:translateX(-50%);width:min(640px,90vw);text-align:center}
 
 
 
@@ -169,7 +208,7 @@ code{font-family:var(--mono)}
 .gbg i:nth-child(2){background:linear-gradient(125deg,#f58ad2 0%,#ffbc8c 100%)}
 .gbg i:nth-child(3){background:linear-gradient(125deg,#4fb0ff 0%,#40e6a5 100%)}
 .gbg i:nth-child(4){background:linear-gradient(125deg,#ffd166 0%,#ff8f6b 100%)}
-.r3{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,5vw,88px);align-items:center;padding:clamp(80px,11vh,110px) clamp(20px,6vw,96px) clamp(24px,5vh,50px)}
+.r3{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,5vw,88px);align-items:center;padding:clamp(80px,11vh,110px) clamp(20px,6vw,96px) calc(clamp(16px,3vh,32px) + var(--bar))}
 .r3 .file{height:min(64vh,560px);box-shadow:0 0 0 8px #000,0 30px 60px rgba(0,0,0,.25);border-color:#000}
 .r3-col{position:relative;height:100%;display:flex;flex-direction:column;justify-content:center;max-height:min(70vh,620px);align-self:center}
 .r3-win{position:relative;flex:1;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 6%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 6%,#000 82%,transparent)}
@@ -204,7 +243,7 @@ code{font-family:var(--mono)}
 .ticks{position:absolute;inset:0}
 .ticks i{position:absolute;top:-16px;width:3px;height:calc(100% + 32px);background:var(--black);border-radius:2px}
 .ticks i::before{content:"";position:absolute;top:-8px;left:-5px;width:13px;height:13px;border-radius:50%;background:var(--black)}
-.t4-panel{position:absolute;left:50%;bottom:clamp(24px,6vh,56px);width:min(860px,92vw);text-align:left;z-index:4}
+.t4-panel{position:absolute;left:50%;bottom:calc(clamp(16px,4vh,40px) + var(--bar));width:min(860px,92vw);text-align:left;z-index:4}
 .t4-panel h3{font:600 clamp(20px,2vw,26px) var(--mono);letter-spacing:-.02em;margin-bottom:4px}
 .t4-panel .what{font-size:clamp(15px,1.4vw,18px);font-weight:500;margin-bottom:14px}
 .t4-panel ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 24px}
@@ -218,7 +257,7 @@ code{font-family:var(--mono)}
 .sheet b{position:absolute;left:5px;bottom:5px;font-size:10px;font-weight:600;color:#000;background:#fff;border-radius:5px;padding:0 5px;line-height:16px}
 
 /* pipeline */
-.pipes{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:clamp(28px,6vh,60px);padding:clamp(170px,24vh,220px) clamp(16px,4vw,60px) 90px}
+.pipes{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:clamp(28px,6vh,60px);padding:clamp(170px,24vh,220px) clamp(16px,4vw,60px) calc(40px + var(--bar))}
 .row-lbl{font-size:13px;font-weight:600;color:var(--accent);margin-bottom:12px;text-align:center}
 .row{display:flex;align-items:stretch;justify-content:center}
 .node{border:2px solid #fff;border-radius:16px;padding:16px 18px;min-width:0;flex:0 1 220px;text-align:left}
@@ -234,12 +273,29 @@ code{font-family:var(--mono)}
 
 
 
-/* custom scrollbar (the native one is hidden so there is only one) */
+/* the player bar replaces the scrollbar */
 html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
-.sbar{position:fixed;top:0;right:0;bottom:0;width:14px;z-index:60;cursor:pointer;touch-action:none;color:#000;transition:color .3s}
-.sbar.on-dark{color:#fff}
-.sbar i{position:absolute;top:4px;right:4px;width:5px;border-radius:5px;background:currentColor;opacity:.8;transition:opacity .2s,width .2s}
-.sbar:hover i,.sbar.drag i{opacity:1;width:7px}
+/* brief */
+.bf{position:absolute;left:50%;transform:translateX(-50%);width:min(680px,92vw)}
+.bf-top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #e6e6e6;padding-bottom:10px;margin-bottom:18px}
+.bf-topic{font-size:14px;font-weight:700;color:var(--accent)}
+.bf-count{font:600 12px var(--mono);color:var(--mid)}
+.bf-stack{position:relative}
+.bf-t{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;gap:12px;will-change:transform,opacity}
+.bf-b{max-width:84%;padding:12px 18px;font-size:clamp(15px,1.45vw,18px);line-height:1.4;font-weight:500;text-align:left;will-change:transform,opacity}
+.bf-tag{display:block;font-size:12px;font-weight:700;margin-bottom:5px;letter-spacing:0}
+.bf-bad{align-self:flex-end;background:#fff;border:2px dashed #d0d0d0;color:#8a8a8a;border-radius:22px 22px 6px 22px;text-decoration:line-through;text-decoration-color:rgba(255,77,106,.55);text-decoration-thickness:2px}
+.bf-bad .bf-tag{color:var(--accent);text-decoration:none;display:block}
+.bf-bad i{text-decoration:none;display:inline-block}
+.bf-ai{align-self:flex-start;background:var(--paper);color:#000;border-radius:22px 22px 22px 6px}
+.bf-ai .bf-tag{color:var(--mid)}
+.bf-good{align-self:flex-end;background:#000;color:#fff;border-radius:22px 22px 6px 22px;font-weight:600}
+.bf-good .bf-tag{color:var(--accent)}
+.bf-or{align-self:flex-end;font-size:13px;font-weight:600;color:var(--mid);margin:-2px 6px -4px 0}
+.att{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.16);border-radius:8px;padding:2px 9px;font:500 .85em var(--mono);white-space:nowrap;vertical-align:1px}
+.att svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+.bf-final{max-width:100%;align-self:stretch;font-size:clamp(20px,2.2vw,28px);font-weight:700;letter-spacing:-.02em;line-height:1.25;border-left:4px solid var(--accent);padding:20px 24px}
+@media (max-width:760px){.bf-b{font-size:14.5px;padding:10px 14px;max-width:90%}.bf-t{gap:9px}.bf-top{margin-bottom:12px}.bf-final{font-size:19px;padding:16px 18px}}
 /* help */
 .dark .r3-head .step{color:var(--accent)}
 .dark .r3-k{color:#8f8f8f}
@@ -355,21 +411,39 @@ html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
 
 
 /* final */
-.final{position:relative;min-height:100vh;min-height:100svh;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:100px 20px 60px;overflow:hidden}
+.final{position:relative;min-height:100vh;min-height:100svh;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:60px 20px calc(30px + var(--bar));overflow:hidden}
 .final h2{font-size:clamp(60px,11vw,170px);line-height:.92}
 .final .sub{margin-top:20px;font-weight:500;font-size:clamp(15px,1.5vw,19px);color:var(--dim)}
 .btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:28px}
 .btn{display:inline-flex;align-items:center;gap:8px;border:2px solid #000;background:#fff;border-radius:12px;padding:10px 16px;font-weight:600;font-size:14px;cursor:pointer;text-decoration:none}
 .btn.dark{background:#000;color:#fff}
+/* rewind button: a little transport control. Hover scrubs the timeline back to 00:00 */
+.rewind{position:relative;display:inline-flex;align-items:center;gap:10px;overflow:hidden;isolation:isolate;background:#000;color:#fff;border-radius:999px;padding:15px 24px 17px 20px;font-weight:700;font-size:16px;letter-spacing:-.01em;text-decoration:none;cursor:pointer;transition:transform .25s cubic-bezier(.2,1.6,.4,1)}
+.rw-fill{position:absolute;inset:0;z-index:-1;background:var(--accent);transform:scaleX(0);transform-origin:right;transition:transform .55s cubic-bezier(.65,0,.35,1)}
+.rw-ico{display:inline-flex}
+.rw-ico svg{width:22px;height:16px;fill:currentColor}
+.rw-ico path{transform-box:fill-box}
+.rw-tc{font:600 12px var(--mono);opacity:.55;padding-left:10px;border-left:1px solid rgba(255,255,255,.3);min-width:5ch}
+.rw-bar{position:absolute;left:18px;right:18px;bottom:7px;height:2px;border-radius:2px;background:var(--accent);transform-origin:left;transition:transform .55s cubic-bezier(.65,0,.35,1)}
+.rewind:hover,.rewind:focus-visible{transform:scale(1.04)}
+.rewind:hover .rw-fill,.rewind:focus-visible .rw-fill{transform:scaleX(1)}
+.rewind:hover .rw-bar,.rewind:focus-visible .rw-bar{transform:scaleX(0)}
+.rewind:hover .rw-tc,.rewind:focus-visible .rw-tc{opacity:.9}
+.rewind:hover .rw-ico path:first-child,.rewind:focus-visible .rw-ico path:first-child{animation:rwnudge .7s ease-in-out infinite}
+.rewind:hover .rw-ico path:last-child,.rewind:focus-visible .rw-ico path:last-child{animation:rwnudge .7s ease-in-out .12s infinite}
+.rewind:active{transform:scale(.97)}
+@keyframes rwnudge{0%,100%{transform:none}50%{transform:translateX(-3px)}}
+@media (prefers-reduced-motion:reduce){.rewind,.rw-fill,.rw-bar{transition:none}.rewind .rw-ico path{animation:none!important}}
 .tip{margin-top:46px;max-width:58ch;font-size:13.5px;line-height:1.55;color:var(--mid);font-weight:500}
 #specks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .final>*:not(canvas){position:relative}
 .final-in{position:absolute;inset:0;min-height:0;clip-path:circle(0% at 50% 52%);will-change:clip-path}
-#finalTitle,#finalSub,#finalBtns,#finalTip{will-change:transform,opacity;opacity:0}
+.final .lead{margin-top:clamp(14px,2.4vh,24px);font-size:clamp(19px,2.2vw,30px);font-weight:700;letter-spacing:-.02em;line-height:1.25;max-width:26ch}
+#finalTitle,#finalLead,#finalSub,#finalBtns,#finalTip{will-change:transform,opacity;opacity:0}
 #finalTitle{transform:scale(.3) rotate(-6deg);transition:transform .75s cubic-bezier(.2,1.5,.35,1),opacity .25s}
-#finalSub,#finalBtns,#finalTip{transform:translateY(24px);transition:transform .6s cubic-bezier(.2,.8,.2,1) .08s,opacity .5s .08s}
-.final-in.on #finalTitle,.final-in.on #finalSub,.final-in.on #finalBtns,.final-in.on #finalTip{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){#finalTitle,#finalSub,#finalBtns,#finalTip{transition:opacity .3s;transform:none}}
+#finalLead,#finalSub,#finalBtns,#finalTip{transform:translateY(24px);transition:transform .6s cubic-bezier(.2,.8,.2,1) .08s,opacity .5s .08s}
+.final-in.on #finalTitle,.final-in.on #finalLead,.final-in.on #finalSub,.final-in.on #finalBtns,.final-in.on #finalTip{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){#finalTitle,#finalLead,#finalSub,#finalBtns,#finalTip{transition:opacity .3s;transform:none}}
 
 @media (max-width:760px){
   
@@ -402,22 +476,30 @@ html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
 
 <div id="loader" aria-hidden="true"><div class="count">0</div></div>
 
-<header class="top" id="top">
-  <nav class="navpill" aria-label="Sections">
+<div class="player" id="player" role="region" aria-label="Page player">
+  <div class="pl-track" id="plTrack" role="slider" tabindex="0" aria-label="Position on the page" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="pl-chapters" id="plChapters"></div>
+    <div class="pl-dot" id="plDot"></div>
+    <div class="pl-tip" id="plTip"><b></b><span></span></div>
+  </div>
+  <div class="pl-row">
+    <button class="pl-btn" id="plPlay" type="button" aria-label="Play (k)"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="plPlayIco" d="M8 5v14l11-7z"/></svg></button>
+    <button class="pl-btn" id="plNext" type="button" aria-label="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l9 6-9 6zM16 6h2v12h-2z"/></svg></button>
+    <span class="pl-time"><span id="plCur">0:00</span> / <span id="plDur">0:00</span></span>
+    <div class="pl-chapwrap">
+      <button class="pl-chap" id="plChap" type="button" aria-haspopup="true" aria-expanded="false"><span id="plChapName">Intro</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="pl-menu" id="plMenu" hidden></div>
+    </div>
+    <span class="pl-sp"></span>
+    <div class="pl-group">
     <a class="logo" href="#start" data-nav="start" aria-label="Motion Studio, back to start">
-      <svg viewBox="0 0 40 40" aria-hidden="true"><path id="logoPath" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path id="logoPath" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path id="logoInner" fill="none" stroke="#ff7a1a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>Motion Studio</span>
     </a>
-    <div class="navitems">
-      <a href="#setup" data-nav="setup">Setup</a>
-      <a href="#skills" data-nav="skills">Skills</a>
-      <a href="#rules" data-nav="rules">Rules</a>
-      <a href="#tools" data-nav="tools">Tools</a>
-      <a href="#pipeline" data-nav="pipeline">Pipeline</a>
-      <a href="#help" data-nav="help">For you</a>
+    <button class="pl-btn" id="plFull" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="plFullIco" d="M5 5h5v2H7v3H5zM14 5h5v5h-2V7h-3zM5 14h2v3h3v2H5zM17 14h2v5h-5v-2h3z"/></svg></button>
     </div>
-  </nav>
-</header>
+  </div>
+</div>
 
 <main>
 <!-- HERO + INTRO: one pinned scene, so the headline exists only once -->
@@ -503,10 +585,10 @@ html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
       <div class="r3-col">
         <div class="r3-head"><p class="step">Step 3 of 4</p><h2>The studio rules</h2></div>
         <div class="r3-win"><div class="r3-list" id="r3List">
-          <div class="r3-item"><p class="r3-k">Render contract</p><p class="r3-t">Every film is a pure function of time. The same moment always paints the same frame.</p></div>
-          <div class="r3-item"><p class="r3-k">Look</p><p class="r3-t">Banned defaults, one display face, one UI face, one accent. Something new on screen every 2 to 4 seconds.</p></div>
-          <div class="r3-item"><p class="r3-k">Sound</p><p class="r3-t">Score and effects synthesized in code, hits placed on the measured beat grid, loudness at −14 LUFS.</p></div>
-          <div class="r3-item"><p class="r3-k">Review loop</p><p class="r3-t">Claude looks at its own contact sheet, scores it and fixes the worst problems before you see anything.</p></div>
+          <div class="r3-item"><p class="r3-k">Render contract</p><p class="r3-t">Same second, same frame. Every render comes out identical.</p></div>
+          <div class="r3-item"><p class="r3-k">Look</p><p class="r3-t">No generic effects. Two fonts, one accent color, and something new every few seconds.</p></div>
+          <div class="r3-item"><p class="r3-k">Sound</p><p class="r3-t">Music made in code, every hit on the beat, volume ready for streaming.</p></div>
+          <div class="r3-item"><p class="r3-k">Review loop</p><p class="r3-t">Claude reviews its own work and fixes the weak spots before you see it.</p></div>
           <p class="r3-note" id="r3Note">Every new Claude session in this folder reads CLAUDE.md automatically, so briefs don’t repeat the rules.</p>
         </div></div>
       </div>
@@ -539,7 +621,7 @@ html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
 <section class="scene" data-scene="wipe" data-from="#fff" data-to="dark" style="--len:150"><div class="stage"></div></section>
 
 <!-- HOW IT WORKS -->
-<section class="scene dark" data-scene="pipe" id="pipeline" style="--len:520">
+<section class="scene dark" data-scene="pipe" id="pipeline" style="--len:420">
   <div class="stage">
     <div class="s-head"><h2>From HTML to a finished MP4</h2></div>
     <div class="pipes">
@@ -564,6 +646,31 @@ html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
       </div>
     </div>
     <p class="caption small" id="capPipe">A film is a web page that can paint any moment from its time alone, so every frame is exact and repeatable.</p>
+  </div>
+</section>
+
+<section class="scene" data-scene="wipe" data-from="#000" data-to="light" style="--len:150"><div class="stage"></div></section>
+
+<!-- BRIEF: how to ask for a video, as a chat of weak and strong prompts -->
+<section class="scene light" data-scene="brief" id="brief" style="--len:860">
+  <div class="stage">
+    <div class="s-head"><p class="step">Before you start</p><h2 style="font-size:clamp(34px,5vw,72px)">How to ask for a video</h2>
+      <p class="small" style="margin:12px auto 0;max-width:52ch">It all happens in the chat. The less Claude has to guess, the closer the first version lands.</p></div>
+    <div class="bf" id="bf">
+      <div class="bf-top"><span class="bf-topic" id="bfTopic">Goal</span><span class="bf-count" id="bfCount">1 / 9</span></div>
+      <div class="bf-stack">
+        <div class="bf-t" data-topic="Goal"><p class="bf-b bf-bad"><span class="bf-tag">✕ Too vague</span>Make a cool video about our app.</p><p class="bf-b bf-ai"><span class="bf-tag">Claude</span>Cool how? Who is it for, and what should they do after watching?</p><p class="bf-b bf-good"><span class="bf-tag">✓ Better</span>A launch video for our habit-tracker app. In the first 3 seconds people should get what it does and want to try it.</p></div>
+        <div class="bf-t" data-topic="Format"><p class="bf-b bf-bad"><span class="bf-tag">✕ Too vague</span>Make it for social.</p><p class="bf-b bf-ai"><span class="bf-tag">Claude</span>Which platform? Vertical or horizontal? How long?</p><p class="bf-b bf-good"><span class="bf-tag">✓ Better</span>9:16, 15 seconds, for Reels. Most people watch muted, so put the key words on screen.</p></div>
+        <div class="bf-t" data-topic="Script"><p class="bf-b bf-bad"><span class="bf-tag">✕ Too vague</span>Show the main features.</p><p class="bf-b bf-ai"><span class="bf-tag">Claude</span>Which ones, and in what order?</p><p class="bf-b bf-good"><span class="bf-tag">✓ Better</span>0–3 s: a messy to-do list. 3–10 s: the app sorts it. 10–15 s: logo and “Try it free”.</p></div>
+        <div class="bf-t" data-topic="References"><p class="bf-b bf-bad"><span class="bf-tag">✕ Too vague</span>Like that Apple ad, you know the one.</p><p class="bf-b bf-ai"><span class="bf-tag">Claude</span>I can’t watch a video from a description. Can you attach it?</p><p class="bf-b bf-good"><span class="bf-tag">✓ Better</span><span class="att"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 4.5 5.8 9.2a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4l-5.2 5.2a4.2 4.2 0 0 0 6 6L13.5 9"/></svg>reference.mp4</span> Take the pace and hard cuts from this. Ignore the colors.</p></div>
+        <div class="bf-t" data-topic="Fonts and colors"><p class="bf-b bf-bad"><span class="bf-tag">✕ Too vague</span>Make it look modern.</p><p class="bf-b bf-ai"><span class="bf-tag">Claude</span>Modern can mean a lot of things. Do you have brand fonts or colors?</p><p class="bf-b bf-good"><span class="bf-tag">✓ Better</span>Titles in Inter Bold, text in Inter Regular. Background #0E0E0E, text #FFFFFF, accent #FF4D6A. <span class="att"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 4.5 5.8 9.2a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4l-5.2 5.2a4.2 4.2 0 0 0 6 6L13.5 9"/></svg>logo.svg</span></p></div>
+        <div class="bf-t" data-topic="Your materials"><p class="bf-b bf-bad"><span class="bf-tag">✕ Too vague</span>Use some screenshots.</p><p class="bf-b bf-ai"><span class="bf-tag">Claude</span>Which screens? I don’t have them yet.</p><p class="bf-b bf-good"><span class="bf-tag">✓ Better</span><span class="att"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 4.5 5.8 9.2a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4l-5.2 5.2a4.2 4.2 0 0 0 6 6L13.5 9"/></svg>4 screens</span> Use them in this order and don’t redraw them.</p></div>
+        <div class="bf-t" data-topic="Music"><p class="bf-b bf-bad"><span class="bf-tag">✕ Too vague</span>Add some music.</p><p class="bf-b bf-ai"><span class="bf-tag">Claude</span>What mood? Do you have a track?</p><p class="bf-b bf-good"><span class="bf-tag">✓ Better</span><span class="att"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 4.5 5.8 9.2a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4l-5.2 5.2a4.2 4.2 0 0 0 6 6L13.5 9"/></svg>track.mp3</span> Cut every scene on the beat.</p><p class="bf-or">or, without a track:</p><p class="bf-b bf-good">Calm, around 90 BPM, no vocals.</p></div>
+        <div class="bf-t" data-topic="What to avoid"><p class="bf-b bf-bad"><span class="bf-tag">✕ Too vague</span><i>(nothing said)</i></p><p class="bf-b bf-ai"><span class="bf-tag">Claude</span><i>Then I’ll have to guess.</i></p><p class="bf-b bf-good"><span class="bf-tag">✓ Better</span>No stock footage, no glow effects, no more than 6 words on screen at once.</p></div>
+        <div class="bf-t" data-topic="Feedback"><p class="bf-b bf-bad"><span class="bf-tag">✕ Too vague</span>I don’t like it, redo it.</p><p class="bf-b bf-ai"><span class="bf-tag">Claude</span>What exactly should change?</p><p class="bf-b bf-good"><span class="bf-tag">✓ Better</span>At 0:07 the title leaves too fast. Hold it 1 second longer. Everything else is great.</p></div>
+        <div class="bf-t bf-end" data-topic="Tip"><p class="bf-b bf-ai bf-final"><span class="bf-tag">Claude</span>Don’t have everything? Start with what you have. I’ll ask about the rest.</p></div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -602,17 +709,18 @@ html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
 
 <!-- FILM: a hand-drawn short; scrolling scrubs through its frames -->
 <!-- the film ends in an explosion and the closing screen bursts out of it -->
-<section class="scene light overlap" data-scene="film" style="--len:520">
+<section class="scene light overlap" data-scene="film" id="finale" style="--len:520">
   <div class="stage">
     <canvas id="filmCanvas" role="img" aria-label="Hand-drawn animated short made in the studio: a dog runs in, a hero with a giant brush and the dog on his shoulder unleashes an explosion"></canvas>
     <div class="final final-in" id="final">
   <canvas id="specks" aria-hidden="true"></canvas>
-  <h2 id="finalTitle">Let’s<br>render</h2>
-  <p class="sub" id="finalSub">Thanks for watching.</p>
+  <h2 id="finalTitle">Pick up<br>the brush</h2>
+  <p class="lead" id="finalLead">Articulate your designs in motion, not just in words.</p>
+  <p class="sub" id="finalSub">Some ideas only make sense once people see them move.<br>Show them, and let’s keep making our work better, together.</p>
   <div class="btns" id="finalBtns">
-    <a class="btn dark" href="#start" data-nav="start">Back to start</a>
+    <a class="rewind" href="#start" data-nav="start"><span class="rw-fill"></span><span class="rw-ico" aria-hidden="true"><svg viewBox="0 0 22 16"><path d="M10 2 2 8l8 6V2Z"/><path d="M20 2l-8 6 8 6V2Z"/></svg></span><span class="rw-txt">Rewind to start</span><span class="rw-tc" aria-hidden="true">03:30</span><span class="rw-bar" aria-hidden="true"></span></a>
   </div>
-  <p class="tip" id="finalTip">Motion Studio. Made with Claude Code, 2026.</p>
+  <p class="tip" id="finalTip">Motion Studio · Sketched, scripted and rendered frame by frame with Claude Code · 2026</p>
 </div>
   </div>
 </section>
@@ -623,6 +731,7 @@ html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
 <script>
 (() => {
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const BAR=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar'))||0;
 const seg=(p,a,b)=>clamp((p-a)/(b-a));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const eo=t=>1-Math.pow(1-t,3);
@@ -633,7 +742,11 @@ function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a
 function catmull(pts,close){let d=`M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
   d+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`}return d+(close?'Z':'')}
 function handCircle(cx,cy,rx,ry,seed,over=1.06){const r=mulberry32(seed);const n=10,a0=r()*6.28,pts=[];for(let i=0;i<=n;i++){const a=a0+i/n*Math.PI*2*over,j=1+(r()-.5)*.09;pts.push([cx+Math.cos(a)*rx*j,cy+Math.sin(a)*ry*j])}return catmull(pts)}
-$('#logoPath').setAttribute('d',handCircle(20,20,14,14,7));
+// logo: a hand-drawn flame. Doubled points make the sharp tips
+{const loop=pts=>{const P=[pts[pts.length-1],...pts,pts[0],pts[1]];let d='';for(let i=1;i<P.length-2;i++){const p0=P[i-1],p1=P[i],p2=P[i+1],p3=P[i+2];if(i===1)d+=`M${p1[0]} ${p1[1]}`;
+  d+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(2)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(2)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(2)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(2)} ${p2[0]} ${p2[1]}`}return d+'Z'};
+ $('#logoPath').setAttribute('d',loop([[20,37.6],[11.8,34.8],[7.6,27.8],[8.4,20],[12.6,12.6],[18,7],[22.6,1.6],[22.6,1.6],[21.6,8],[23.6,13.4],[27.8,16.2],[31.4,10.2],[31.4,10.2],[33.4,17.6],[33.2,26.4],[29.6,33.6]]));
+ $('#logoInner').setAttribute('d',loop([[20.6,35],[15.4,32.8],[13.6,27.6],[15.6,21.6],[18.6,14.6],[18.6,14.6],[19.6,20.6],[23.6,24.4],[25.8,29.6],[24,33.6]]))}
 
 /* ---------- blobs ---------- */
 const PAL={dark:['#d4d4d4','#7e7e7e','#000'],light:['#4a4a4a','#bdbdbd','#fff']};
@@ -724,7 +837,7 @@ addIcon(3,'wave',66,50,44,400,.29);addIcon(3,'film',142,50,44,420,.31);
 function cardRects(W,H,mob){const big=[],strip=[];
   if(mob){const w=Math.min(W*.42,190),h=w*.625,g=12,x0=W/2-w-g/2,y0=H*.66-h-g/2;for(let i=0;i<4;i++)big.push([x0+(i%2)*(w+g),y0+Math.floor(i/2)*(h+g),w,h])}
   else{const w=Math.min(300,(W*.86-54)/4),h=w*.625,g=18,x0=W/2-(4*w+3*g)/2;for(let i=0;i<4;i++)big.push([x0+i*(w+g),H*.56,w,h])}
-  const sw=Math.min(760,W*.92),g2=mob?8:14,w2=(sw-3*g2)/4,h2=w2*.625,y2=H-(mob?26:Math.max(28,H*.06))-h2,x2=W/2-sw/2;
+  const sw=Math.min(760,W*.92),g2=mob?8:14,w2=(sw-3*g2)/4,h2=w2*.625,y2=H-BAR()-(mob?14:Math.max(18,H*.04))-h2,x2=W/2-sw/2;
   for(let i=0;i<4;i++)strip.push([x2+i*(w2+g2),y2,w2,h2]);return {big,strip,x2,y2,sw}}
 const introPart=(p,st)=>{const W=st.clientWidth,H=st.clientHeight,mob=W<760;const R=cardRects(W,H,mob);
   // phase A: words light up, cards fill with their icons
@@ -770,8 +883,18 @@ function termHTML(n){let html='';for(const [k,t] of TERM){if(n<=0)break;const s=
 function typeTerm(){termTyping=true;if(reduce){termPre.innerHTML=termHTML(TOT);return}
   const t0=performance.now(),dur=TOT*4;
   (function tick(now){const k=clamp((now-t0)/dur);termPre.innerHTML=termHTML(Math.round(TOT*k));if(k<1)requestAnimationFrame(tick)})(t0)}
-S.step1=(p,st)=>{if(p>=.03&&!termTyping)typeTerm();
-  term.style.transform='translate(-50%,-50%)';cap1.style.opacity=seg(p,.08,.2)};
+// reserve the height of the finished prompt, then stack label, window and caption in the space above the player bar
+let termW=0;
+function sizeTerm(){if(term.offsetWidth===termW)return;termW=term.offsetWidth;const keep=termPre.innerHTML;termPre.style.minHeight='0';termPre.innerHTML=termHTML(TOT);
+  const h=termPre.offsetHeight;termPre.innerHTML=keep;termPre.style.minHeight=h+'px'}
+S.step1=(p,st)=>{if(p>=.03&&!termTyping)typeTerm();sizeTerm();
+  const sh=$('.s-head',st),hb=sh.offsetTop+sh.offsetHeight,lbl=$('.term-lbl',term).offsetHeight+14,gap=22;
+  const total=lbl+term.offsetHeight+gap+cap1.offsetHeight,space=st.clientHeight-BAR()-hb-16;
+  // on short screens the window scales down so the caption never slides under the player bar
+  const k=Math.min(1,Math.max(.55,(space-lbl-gap-cap1.offsetHeight)/term.offsetHeight)),th=term.offsetHeight*k;
+  const top=hb+Math.max(10,(space-(lbl+th+gap+cap1.offsetHeight))/2)+lbl;
+  term.style.top=top+'px';term.style.transformOrigin='50% 0';term.style.transform=`translateX(-50%) scale(${k})`;
+  cap1.style.top=(top+th+gap)+'px';cap1.style.bottom='auto';cap1.style.opacity=seg(p,.08,.2)};
 
 // why: each card slides in with its hand-drawn icon
 ICON.browser=(s,sd)=>{const w=s*1.5,h=s*1.05;return [[hand([[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]],sd,true,1.4,10)],[hand([[-w/2,-h/2+h*.22],[w/2,-h/2+h*.22]],sd+1,false,1,10)],
@@ -845,7 +968,7 @@ S.step4=(p,st)=>{const H=st.clientHeight;const mob=st.clientWidth<760;
 const row1=$('#row1'),row2=$('#row2'),tread=$('#tread'),capPipe=$('#capPipe');
 function rowAnim(row,a,b,p,mob){const kids=[...$('.row',row).children];const step=(b-a)/kids.length;kids.forEach((k,i)=>{const v=seg(p,a+i*step,a+(i+1)*step);
   if(k.classList.contains('arrow'))k.style.transform=mob?`scaleY(${v})`:`scaleX(${v})`;else{k.style.opacity=v;k.style.transform=`translateY(${(1-eo(v))*14}px)`}})}
-S.pipe=(p,st)=>{p=seg(p,0,.76);const mob=st.clientWidth<760;
+S.pipe=(p,st)=>{const mob=st.clientWidth<760;
   rowAnim(row1,.04,.4,p,mob);rowAnim(row2,.46,.84,p,mob);$$('.row-lbl',row1)[0].style.opacity=seg(p,.02,.06);$$('.row-lbl',row2)[0].style.opacity=seg(p,.44,.48);
   tread.textContent=(seg(p,0,1)*15).toFixed(2);
   if(mob){row1.style.opacity=1-seg(p,.42,.45);row1.style.display=p<.45?'':'none';row2.style.display=p>=.45?'':'none'}else{row1.style.opacity=1;row1.style.display='';row2.style.display=''}
@@ -885,39 +1008,92 @@ S.film=p=>{const fp=seg(p,0,.74); // frames first, then the blast opens onto the
   finalIn.classList.toggle('on',p>=.8)};
 addEventListener('resize',sizeFilm);sizeFilm();
 
-// nav: highlight the section in view; links scroll smoothly to the start of each section
-const navLinks=$$('.navpill [data-nav]'),navSecs=navLinks.map(a=>document.getElementById(a.dataset.nav));
-function navActive(){const mid=innerHeight*.5;let on=null;navSecs.forEach((sec,i)=>{if(!sec)return;const r=sec.getBoundingClientRect();if(r.top<=mid&&r.bottom>mid)on=i});
-  navLinks.forEach((a,i)=>{const act=i===on&&a.dataset.nav!=='start';a.classList.toggle('on',act);if(act)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')});
-  const cur=navLinks[on];if(cur&&cur.parentElement.classList.contains('navitems')&&cur!==navActive._last){navActive._last=cur;const box=cur.parentElement;box.scrollTo({left:cur.offsetLeft-box.clientWidth/2+cur.offsetWidth/2,behavior:'smooth'})}}
-navLinks.forEach(a=>a.addEventListener('click',e=>{const sec=document.getElementById(a.dataset.nav);if(!sec)return;e.preventDefault();scrollTo({top:sec.getBoundingClientRect().top+scrollY+2,behavior:'smooth'})}));
+// player: the page as a video. Chapters are sections, time is scroll (200px = 1 second)
+const PX=200,CH=[['start','Intro'],['setup','Setup'],['skills','Skills'],['rules','Rules'],['tools','Tools'],['pipeline','Pipeline'],['brief','Brief'],['help','For you'],['finale','Finale']];
+const player=$('#player'),plTrack=$('#plTrack'),plSegsHost=$('#plChapters'),plDot=$('#plDot'),plTip=$('#plTip'),plCur=$('#plCur'),plDur=$('#plDur'),plChapName=$('#plChapName'),plChap=$('#plChap'),plMenu=$('#plMenu'),plPlay=$('#plPlay'),plPlayIco=$('#plPlayIco');
+const fmtT=t=>{t=Math.max(0,Math.round(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+const maxY=()=>Math.max(1,document.documentElement.scrollHeight-innerHeight);
+// where each chapter begins: a section that slides over the previous one begins once it fully covers it
+const chStart=id=>{const el=document.getElementById(id);if(!el||id==='start')return 0;return Math.min(maxY(),el.getBoundingClientRect().top+scrollY+(el.classList.contains('overlap')?innerHeight:0)+2)};
+let CHS=[];const plSegs=CH.map(([id,name])=>{const d=document.createElement('div');d.className='pl-seg';d.innerHTML='<i></i>';plSegsHost.appendChild(d);return d});
+plMenu.innerHTML=CH.map(([id,name],i)=>`<button type="button" data-i="${i}"><em></em>${name}</button>`).join('');const plMenuBtns=$$('button',plMenu);
+function plLayout(){const M=maxY();CHS=CH.map(([id],i)=>({a:chStart(id)}));CHS.forEach((c,i)=>{c.b=i<CHS.length-1?CHS[i+1].a:M});
+  CHS.forEach((c,i)=>{plSegs[i].style.flex=`${Math.max(1,c.b-c.a)} 1 0`;$('em',plMenuBtns[i]).textContent=fmtT(c.a/PX)});plDur.textContent=fmtT(M/PX)}
+const chAt=y=>{let i=0;CHS.forEach((c,k)=>{if(y>=c.a-1)i=k});return i};
+function xToY(x){const r=plTrack.getBoundingClientRect();x-=r.left;for(let i=0;i<plSegs.length;i++){const s=plSegs[i],L=s.offsetLeft,W=s.offsetWidth;if(x<=L+W+1.5||i===plSegs.length-1){const k=clamp((x-L)/W);return CHS[i].a+k*(CHS[i].b-CHS[i].a)}}return 0}
+function yToX(y){const i=chAt(y),c=CHS[i],s=plSegs[i];return s.offsetLeft+clamp((y-c.a)/Math.max(1,c.b-c.a))*s.offsetWidth}
+function plUpdate(){if(!CHS.length)return;const y=scrollY,M=maxY(),i=chAt(y);
+  // one gradient spans everything played so far, so it always ends in pink at the playhead
+  const px=yToX(y);plSegs.forEach((s,k)=>{const c=CHS[k],f=clamp((y-c.a)/Math.max(1,c.b-c.a)),fi=s.firstChild;fi.style.transform=`scaleX(${f})`;
+    if(f>0){const w=s.offsetWidth*f;fi.style.backgroundSize=`${Math.max(1,px)/Math.max(f,.0001)}px 100%`;fi.style.backgroundPosition=`${-s.offsetLeft/Math.max(f,.0001)}px 0`}});
+  plDot.style.left=yToX(y)+'px';plCur.textContent=fmtT(y/PX);plChapName.textContent=CH[i][1];
+  plMenuBtns.forEach((b,k)=>b.classList.toggle('on',k===i));plTrack.setAttribute('aria-valuenow',Math.round(y/M*100));plTrack.setAttribute('aria-valuetext',`${CH[i][1]}, ${fmtT(y/PX)}`);
+  if(!playing)plPlayIco.setAttribute('d',y>=M-2?'M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z':'M8 5v14l11-7z')}
+// scrub: hover shows chapter and time, click or drag jumps
+let plDrag=false;
+function tipAt(x){const r=plTrack.getBoundingClientRect(),y=xToY(x),i=chAt(y);plSegs.forEach((s,k)=>s.classList.toggle('hov',k===i));
+  $('b',plTip).textContent=CH[i][1];$('span',plTip).textContent=fmtT(y/PX);plTip.style.left=clamp(x-r.left,60,r.width-60)+'px'}
+plTrack.addEventListener('pointermove',e=>{tipAt(e.clientX);if(plDrag)scrollTo(0,xToY(e.clientX))});
+plTrack.addEventListener('pointerleave',()=>{if(!plDrag)plSegs.forEach(s=>s.classList.remove('hov'))});
+plTrack.addEventListener('pointerdown',e=>{pause();plDrag=true;plTrack.classList.add('drag');plTrack.setPointerCapture(e.pointerId);scrollTo(0,xToY(e.clientX));tipAt(e.clientX);e.preventDefault()});
+const plEnd=()=>{plDrag=false;plTrack.classList.remove('drag');plSegs.forEach(s=>s.classList.remove('hov'))};plTrack.addEventListener('pointerup',plEnd);plTrack.addEventListener('pointercancel',plEnd);
+plTrack.addEventListener('keydown',e=>{const k={ArrowRight:5,ArrowLeft:-5}[e.key];if(k){scrollTo(0,scrollY+k*PX);e.preventDefault()}else if(e.key==='Home'){scrollTo(0,0);e.preventDefault()}else if(e.key==='End'){scrollTo(0,maxY());e.preventDefault()}});
+// jumps: chapter menu, next chapter, logo and the rewind button
+const jumpTo=i=>{pause();closeMenu();scrollTo({top:CHS[i].a,behavior:reduce?'auto':'smooth'})};
+plMenuBtns.forEach(b=>b.addEventListener('click',()=>jumpTo(+b.dataset.i)));
+$('#plNext').addEventListener('click',()=>jumpTo(Math.min(CH.length-1,chAt(scrollY)+1)));
+const closeMenu=()=>{plMenu.hidden=true;plChap.setAttribute('aria-expanded','false')};
+plChap.addEventListener('click',e=>{e.stopPropagation();const open=plMenu.hidden;plMenu.hidden=!open;plChap.setAttribute('aria-expanded',String(open))});
+document.addEventListener('click',e=>{if(!plMenu.hidden&&!plMenu.contains(e.target))closeMenu()});
+$$('[data-nav]').forEach(a=>a.addEventListener('click',e=>{const i=CH.findIndex(c=>c[0]===a.dataset.nav);if(i<0)return;e.preventDefault();jumpTo(i)}));
+// play: scrolls the page in real time; any scroll by the viewer pauses it
+let playing=false,plRaf=0,plLast=0,plPos=0;
+function play(){if(scrollY>=maxY()-2)scrollTo(0,0);playing=true;plPos=scrollY;plLast=performance.now();plPlayIco.setAttribute('d','M7 5h4v14H7zM13 5h4v14h-4z');plPlay.setAttribute('aria-label','Pause (k)');plRaf=requestAnimationFrame(step)}
+function pause(){if(!playing)return;playing=false;cancelAnimationFrame(plRaf);plPlay.setAttribute('aria-label','Play (k)');plUpdate()}
+function step(now){if(!playing)return;const dt=Math.min(.1,(now-plLast)/1000);plLast=now;plPos=Math.min(maxY(),plPos+PX*dt);scrollTo(0,plPos);if(plPos>=maxY()){pause();return}plRaf=requestAnimationFrame(step)}
+plPlay.addEventListener('click',()=>playing?pause():play());
+['wheel','touchstart'].forEach(ev=>addEventListener(ev,()=>pause(),{passive:true}));
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;if(e.key==='k'||e.key==='K'){playing?pause():play();e.preventDefault()}else if(['ArrowDown','ArrowUp','PageDown','PageUp',' ','Home','End'].includes(e.key))pause();if(e.key==='Escape')closeMenu()});
+// full screen, where the page is allowed it
+const plFull=$('#plFull');if(!document.fullscreenEnabled)plFull.style.display='none';
+plFull.addEventListener('click',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(_){}});
+document.addEventListener('fullscreenchange',()=>{$('#plFullIco').setAttribute('d',document.fullscreenElement?'M8 5h2v5H5V8h3zM14 5h2v3h3v2h-5zM5 14h5v5H8v-3H5zM14 14h5v2h-3v3h-2z':'M5 5h5v2H7v3H5zM14 5h5v5h-2V7h-3zM5 14h2v3h3v2H5zM17 14h2v5h-5v-2h3z');plFull.setAttribute('aria-label',document.fullscreenElement?'Exit full screen':'Full screen')});
+
+// brief: one short chat per topic; weak prompt, Claude's question, better prompt
+const bfEl=$('#bf'),bfTopics=$$('#bf .bf-t'),bfTopic=$('#bfTopic'),bfCount=$('#bfCount');
+const bfBubbles=bfTopics.map(t=>[...t.children]);const BFN=bfTopics.length-1; // the last one is the closing tip
+S.brief=(p,st)=>{p=seg(p,0,.88); // the last stretch is covered by the next scene sliding up
+  // centre the chat in the space under the heading, sized for the tallest topic so it never jumps
+  const sh=$('.s-head',st),hb=sh.offsetTop+sh.offsetHeight,tall=Math.max(...bfTopics.map(t=>t.offsetHeight))+bfEl.firstElementChild.offsetHeight+18;
+  bfEl.style.top=(hb+Math.max(16,(st.clientHeight-BAR()-hb-tall)/2))+'px';
+  const q=seg(p,.02,.96)*(BFN+.7),cur=Math.min(BFN,Math.floor(q));
+  bfTopics.forEach((t,i)=>{const l=q-i,last=i===BFN;const ex=last?0:eio(seg(l,.84,.96));const shown=l>=0&&ex<1;
+    t.style.visibility=shown?'visible':'hidden';t.style.opacity=1-Math.min(1,ex*1.6);t.style.transform=`translateY(${-ex*48}px)`;
+    const n=bfBubbles[i].length,span=last?.5:.62;
+    bfBubbles[i].forEach((b,j)=>{const a0=.03+j*span/n,v=seg(l,a0,a0+Math.min(.14,span/n));b.style.opacity=v;b.style.transform=`translateY(${(1-eo(v))*18}px) scale(${.97+.03*eo(v)})`})});
+  bfTopic.textContent=cur<BFN?bfTopics[cur].dataset.topic:'One last tip';bfCount.textContent=cur<BFN?`${cur+1} / ${BFN}`:''};
+
+// rewind button: the timecode scrubs back to 00:00 on hover, in step with the pink fill
+{const rw=$('.rewind'),tc=$('.rw-tc',rw),END=()=>Math.round(maxY()/PX);let cur=END(),raf=0;
+ const fmt=t=>`${String(Math.floor(t/60)).padStart(2,'0')}:${String(Math.round(t%60)).padStart(2,'0')}`;
+ const run=to=>{cancelAnimationFrame(raf);const from=cur,t0=performance.now(),d=reduce?0:550;
+   (function tick(n){const k=d?eio(clamp((n-t0)/d)):1;cur=lerp(from,to,k);tc.textContent=fmt(cur);if(k<1)raf=requestAnimationFrame(tick)})(t0)};
+ ['pointerenter','focus'].forEach(e=>rw.addEventListener(e,()=>run(0)));['pointerleave','blur'].forEach(e=>rw.addEventListener(e,()=>run(END())));tc.textContent=fmt(cur)}
 
 /* ---------- loop ---------- */
 const scenes=$$('[data-scene]').map(sec=>({sec,st:$('.stage',sec),fn:S[sec.dataset.scene]}));
-const top=$('#top');
 function themeOf(s,r){const cls=s.sec.classList;if(s.sec.dataset.scene==='wipe'){const p0=clamp(-r.top/(r.height-s.st.clientHeight));return p0>.6?(s.sec.dataset.to==='light'?'light':'dark'):s.sec._theme}
   return cls.contains('dark')?'dark':'light'}
-function render(){const vh=innerHeight,mid=vh/2;let theme='light',midTheme='light';
+function render(){const vh=innerHeight,low=vh-30;let botTheme='light';
   for(const s of scenes){const r=s.sec.getBoundingClientRect();
-    if(r.top<=40&&r.bottom>40)theme=themeOf(s,r);
-    if(r.top<=mid&&r.bottom>mid)midTheme=themeOf(s,r);
+    if(r.top<=low&&r.bottom>low)botTheme=themeOf(s,r);
     if(r.bottom<-vh*.2||r.top>vh*1.2)continue;
     const total=r.height-s.st.clientHeight;const p=clamp(-r.top/total);if(s.fn)s.fn(p,s.st,s.sec)}
-  top.classList.toggle('on-dark',theme==='dark');navActive();sbar.classList.toggle('on-dark',midTheme==='dark');placeThumb()}
-// always-visible scrollbar: black on light scenes, white on dark ones; drag it or click the track
-const sbar=document.createElement('div');sbar.className='sbar';sbar.setAttribute('aria-hidden','true');sbar.innerHTML='<i></i>';document.body.appendChild(sbar);const sthumb=sbar.firstChild;
-function thumbSize(){const vh=innerHeight,sh=document.documentElement.scrollHeight;return Math.max(36,vh*vh/sh)}
-function placeThumb(){const vh=innerHeight,sh=document.documentElement.scrollHeight,t=thumbSize(),k=clamp(scrollY/Math.max(1,sh-vh));sthumb.style.height=t+'px';sthumb.style.transform=`translateY(${k*(vh-t-8)}px)`}
-let sDrag=null;
-sbar.addEventListener('pointerdown',e=>{const vh=innerHeight,sh=document.documentElement.scrollHeight,t=thumbSize(),k=clamp(scrollY/Math.max(1,sh-vh)),y0=k*(vh-t-8)+4;
-  if(e.clientY<y0||e.clientY>y0+t){scrollTo(0,clamp((e.clientY-t/2-4)/(vh-t-8))*(sh-vh))}
-  sDrag={y:e.clientY,s:scrollY};sbar.setPointerCapture(e.pointerId);sbar.classList.add('drag');e.preventDefault()});
-sbar.addEventListener('pointermove',e=>{if(!sDrag)return;const vh=innerHeight,sh=document.documentElement.scrollHeight,t=thumbSize();scrollTo(0,sDrag.s+(e.clientY-sDrag.y)*(sh-vh)/(vh-t-8))});
-const sEnd=()=>{sDrag=null;sbar.classList.remove('drag')};sbar.addEventListener('pointerup',sEnd);sbar.addEventListener('pointercancel',sEnd);
+  player.classList.toggle('on-light',botTheme!=='dark');plUpdate()}
 let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
-addEventListener('scroll',req,{passive:true});addEventListener('resize',()=>{render();sizeSpecks()});
-scenes.forEach(s=>{if(s.fn)s.fn(0,s.st,s.sec)});render();
-document.fonts&&document.fonts.ready.then(render);
+addEventListener('scroll',req,{passive:true});addEventListener('resize',()=>{plLayout();render();sizeSpecks()});
+scenes.forEach(s=>{if(s.fn)s.fn(0,s.st,s.sec)});plLayout();render();
+document.fonts&&document.fonts.ready.then(()=>{plLayout();render()});
 
 /* ---------- final ---------- */
 const cv=$('#specks'),cx=cv.getContext('2d');let SP=[];
